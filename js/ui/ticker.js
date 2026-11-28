@@ -20,7 +20,7 @@ export function createTicker() {
     let pool = [], at = 0, urgent = [], offset = 0, total = 0, width = 0;
 
     function shuffle() {
-        pool = [...GENERAL_NEWS, ...PATRON_NEWS, ...(state.prestigeCount > 0 ? PRESTIGE_NEWS : [])];
+        pool = [...GENERAL_NEWS, ...PATRON_NEWS, ...(state.prestigeCount > 0 ? PRESTIGE_NEWS : [])].map((h) => h.text);
         for (let i = pool.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [pool[i], pool[j]] = [pool[j], pool[i]];

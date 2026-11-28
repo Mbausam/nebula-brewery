@@ -199,7 +199,7 @@ export function createChart({ app, renderer, home, places, sheets, toast, news, 
         const p = PLACES[zone.id];
         A.far.textContent = `${p.far}${p.light ? ' · ' + p.light : ''}`;
         A.name.textContent = zone.name;
-        A.facts.innerHTML = zone.realFacts.map((f, i) => `<div class="fact"><span class="caps">True · ${i + 1} of ${zone.realFacts.length}</span><p>${f}</p></div>`).join('');
+        A.facts.innerHTML = zone.realFacts.map((f, i) => `<div class="fact"><span class="caps">True · ${i + 1} of ${zone.realFacts.length}</span><p>${f.text}</p></div>`).join('');
         A.won.innerHTML = `<span class="caps">${first ? 'Brought home' : 'On the shelf'}</span><b>${zone.ingredient.name}</b><span>${(!first && zone.ingredient.revealed) || zone.ingredient.description}</span>`;
         const facts = [...A.facts.children];
         if (!first) {

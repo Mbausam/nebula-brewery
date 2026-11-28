@@ -120,7 +120,7 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
             ['Taps', formatExact(s.totalClicks)],
             ['Things built', formatExact(owned)],
             ['Places visited', `${visited} of ${ZONES.filter((z) => !z.secret || s.zones[z.id]?.unlocked).length}`],
-            ['Cosmic Memory', `${s.cosmicMemory}  (×${(1 + s.cosmicMemory * 0.1).toFixed(1)})`],
+            ['Cosmic Memory', `${s.cosmicMemory}  (×${E.getMemoryMultiplier().toFixed(1)})`],
             ['Big Bangs', String(s.prestigeCount)],
             ['Time behind the bar', clock(s.totalPlaytime)],
         ];
@@ -256,7 +256,7 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
                    <div class="rows">
                      <div>Brewed this universe<b>${formatExact(state.totalEarned)}</b></div>
                      <div class="good">Cosmic Memory gained<b>+${reward}</b></div>
-                     <div class="good">Next universe runs at<b>×${(1 + (state.cosmicMemory + reward) * 0.1).toFixed(1)}</b></div>
+                     <div class="good">Next universe runs at<b>×${E.getMemoryMultiplier(state.cosmicMemory + reward).toFixed(1)}</b></div>
                      <div class="bad">Buildings, upgrades, ships, places<b>gone</b></div>
                      <div class="good">Achievements, patrons' gifts<b>kept</b></div>
                    </div>`,

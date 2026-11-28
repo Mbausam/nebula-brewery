@@ -13,6 +13,7 @@ import { ACHIEVEMENTS } from '../js/data/achievements.js';
 import { PATRONS } from '../js/data/patrons.js';
 import { GENERAL_NEWS, PATRON_NEWS, PRESTIGE_NEWS, MILESTONE_NEWS, ZONE_DISPATCHES } from '../js/data/news.js';
 import { PLACES } from '../js/scenes/places.js';
+import { KNOWN, NOT_YET } from '../js/effects.js';
 import { fresh, maxed, conditions } from './helpers.js';
 
 const source = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -75,28 +76,28 @@ test('everything named exists', () => {
     for (const p of PATRONS) assert.ok(new RegExp(`\\b${p.id}\\s*:`).test(bar), `${p.id} has no figure to sit at the bar (js/ui/bar.js)`);
 });
 
-/* What the engine does with each kind of effect today. The second list in each pair is effects that
-   are written in the data and shown to the player but applied by nothing: release v2.1 empties
-   those lists. A kind of effect that appears in neither list is a typo or a forgotten feature. */
+/* js/effects.js says what each effect in the data means. An effect it has never heard of is a typo
+   or a forgotten feature, and would silently do nothing. */
 test('every effect is one the engine knows', () => {
-    const upgrades = [...GLOBAL_UPGRADES, ...SPACE_TECH_UPGRADES].map((u) => u.effect.type);
-    assert.deepEqual(sorted(upgrades), sorted([
-        'allProduction', 'passiveProduction', 'allZoneBonus', 'buildingMultiplier', 'passiveClick', 'spacecraftDiscount', 'unlockTrappistPlanets',
-        /* does nothing yet: */ 'explorationSpeed', 'unlockZones', 'revealUpgrade',
-    ]), 'upgrade effects');
-    assert.deepEqual(sorted(ZONES.map((z) => z.ingredient.effect)), sorted([
-        'allProduction', 'clickValue', 'upgradeCost', 'spacecraftDiscount', 'none',
-        /* does nothing yet: */ 'tipIncome', 'offlineCap',
-    ]), 'ingredient effects');
-    assert.deepEqual(sorted(ACHIEVEMENTS.filter((a) => a.bonus).map((a) => a.bonus.type)), sorted([
-        'allProduction', 'clickValue',
-        /* does nothing yet: */ 'buildingProduction', 'overnightProduction',
-    ]), 'achievement bonuses');
-    assert.deepEqual(sorted(PATRONS.filter((p) => p.buffData).map((p) => p.buffData.type)), sorted([
-        'globalProduction',
-        /* does nothing yet: */ 'offlineMultiplier',
-    ]), 'patron buffs');
+    const named = [
+        ...[...GLOBAL_UPGRADES, ...SPACE_TECH_UPGRADES].map((u) => 'upgrade:' + u.effect.type),
+        ...ZONES.map((z) => 'ingredient:' + z.ingredient.effect),
+        ...ACHIEVEMENTS.filter((a) => a.bonus).map((a) => 'achievement:' + a.bonus.type),
+        ...PATRONS.filter((p) => p.buffData).map((p) => 'gift:' + p.buffData.type),
+    ];
+    for (const name of sorted(named)) assert.ok(KNOWN.includes(name), `"${name}" is in the data, but js/effects.js has never heard of it`);
     assert.deepEqual(sorted(PATRONS.map((p) => p.tipType)), ['buff', 'stardust'], 'patron tips');
+});
+
+/* Effects that are written in the data and shown to the player but applied by nothing. Giving one
+   a meaning in js/effects.js takes it off this list; nothing may be added to it. */
+test('the promises not kept yet are these, and the list only gets shorter', () => {
+    assert.deepEqual(sorted(NOT_YET), sorted([
+        'upgrade:explorationSpeed', 'upgrade:unlockZones', 'upgrade:revealUpgrade',
+        'ingredient:tipIncome', 'ingredient:offlineCap',
+        'achievement:buildingProduction', 'achievement:overnightProduction',
+        'gift:offlineMultiplier',
+    ]));
 });
 
 test('nothing has a key the game does not read (a misspelt key would silently do nothing)', () => {

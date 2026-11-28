@@ -10,8 +10,8 @@
 import { state } from '../state.js';
 import * as E from '../engine.js';
 import { formatNumber, formatRate } from '../format.js';
-import { BUILDINGS, BUILDING_ORDER, getBuilding, getBuildingFlavorText } from '../data/buildings.js';
-import { BUILDING_UPGRADES, SPACE_TECH_UPGRADES, CLICK_UPGRADES, getAllUpgrades } from '../data/upgrades.js';
+import { getBuilding, getBuildingFlavorText } from '../data/buildings.js';
+import { CLICK_UPGRADES, getAllUpgrades } from '../data/upgrades.js';
 import { SPACECRAFT } from '../data/spacecraft.js';
 import { ZONES } from '../data/zones.js';
 import * as audio from '../audio.js';
@@ -194,15 +194,9 @@ export function createUI({ renderer, home, places }) {
         return row;
     }
     function rates() {
-        const out = {};
+        const out = E.getBuildingOutputs();
         let total = 0;
-        for (const b of BUILDINGS) {
-            let r = b.baseProduction * (state.buildings[b.id] || 0);
-            for (const u of BUILDING_UPGRADES) if (u.buildingId === b.id && state.upgrades.includes(u.id)) r *= u.multiplier;
-            for (const t of SPACE_TECH_UPGRADES) if (t.effect.type === 'buildingMultiplier' && t.effect.buildingId === b.id && state.upgrades.includes(t.id)) r *= t.effect.value;
-            out[b.id] = r;
-            total += r;
-        }
+        for (const id in out) total += out[id];
         return { out, total };
     }
     function updateBrew(pps) {
@@ -234,7 +228,7 @@ export function createUI({ renderer, home, places }) {
             put(row.q.own, n ? String(n) : '');
             put(row.q.cost, `${want > 1 ? want + ' for ' : ''}${formatNumber(cost)} ✦`);
             const share = total > 0 ? out[id] / total : 0, each = n > 0 ? (pps * share) / n : b.baseProduction;
-            put(row.q.rate, b.isAutoclicker ? `taps ${(n * 0.1).toFixed(1)}×/sec` : n > 0 ? `+${formatRate(each)}/sec each · ${Math.round(share * 100)}%` : `+${formatRate(b.baseProduction)}/sec`);
+            put(row.q.rate, b.isAutoclicker ? `taps ${(n * E.getCursorRate()).toFixed(1)}×/sec` : n > 0 ? `+${formatRate(each)}/sec each · ${Math.round(share * 100)}%` : `+${formatRate(b.baseProduction)}/sec`);
             if (row.classList.contains('open')) {
                 const key = n + '|' + E.getSellPrice(id);
                 if (row.__m !== key) {

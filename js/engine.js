@@ -11,6 +11,7 @@ import { ZONES, getZone } from './data/zones.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
 import { MILESTONE_NEWS } from './data/news.js';
 import { getUnlockedPatrons, getPatron } from './data/patrons.js';
+import { collect, productionFactor, CURSOR_TAPS, MEMORY_BONUS } from './effects.js';
 
 /**
  * The engine's clock. Nothing below reads Date.now() or Math.random() for itself: the browser loop
@@ -159,87 +160,31 @@ export function stopGameLoop() {
 }
 
 // --- Production Calculations ---
+// What each upgrade, ingredient, achievement and gift does is decided in effects.js. This adds it up.
+
+/**
+ * What each kind of building makes a second, with its own upgrades counted but before anything
+ * that multiplies all production. { buildingId: stardust per second }
+ */
+export function getBuildingOutputs(m = collect(state)) {
+    const out = {};
+    for (const building of BUILDINGS) {
+        const count = state.buildings[building.id] || 0;
+        out[building.id] = count === 0 ? 0 : building.baseProduction * count * (m.buildings[building.id] || 1);
+    }
+    return out;
+}
 
 export function calculateProductionPerSecond() {
-    const s = state;
+    const m = collect(state);
     let totalProduction = 0;
+    for (const rate of Object.values(getBuildingOutputs(m))) totalProduction += rate;
+    return totalProduction * productionFactor(m);
+}
 
-    for (const building of BUILDINGS) {
-        const count = s.buildings[building.id] || 0;
-        if (count === 0) continue;
-
-        let buildingRate = building.baseProduction * count;
-
-        // Apply building-specific upgrades
-        for (const upgrade of BUILDING_UPGRADES) {
-            if (upgrade.buildingId === building.id && s.upgrades.includes(upgrade.id)) {
-                buildingRate *= upgrade.multiplier;
-            }
-        }
-
-        // Apply space tech building-specific multipliers
-        for (const tech of SPACE_TECH_UPGRADES) {
-            if (tech.effect.type === 'buildingMultiplier' && tech.effect.buildingId === building.id && s.upgrades.includes(tech.id)) {
-                buildingRate *= tech.effect.value;
-            }
-        }
-
-        totalProduction += buildingRate;
-    }
-
-    // Apply global production upgrades (additive within category)
-    let globalMultiplier = 1.0;
-    for (const upgrade of GLOBAL_UPGRADES) {
-        if (s.upgrades.includes(upgrade.id)) {
-            globalMultiplier += (upgrade.effect.value - 1);
-        }
-    }
-    totalProduction *= globalMultiplier;
-
-    // Apply space tech passive bonuses + collect allZoneBonus boost
-    let spaceTechMultiplier = 1.0;
-    let zoneBonusBoost = 1.0; // Applied to each zone's contribution
-    for (const tech of SPACE_TECH_UPGRADES) {
-        if (!s.upgrades.includes(tech.id)) continue;
-        if (tech.effect.type === 'passiveProduction') {
-            spaceTechMultiplier += (tech.effect.value - 1);
-        } else if (tech.effect.type === 'allZoneBonus') {
-            zoneBonusBoost *= tech.effect.value;
-        }
-    }
-    totalProduction *= spaceTechMultiplier;
-
-    // Apply zone ingredient bonuses (additive within category)
-    let zoneMultiplier = 1.0;
-    for (const zone of ZONES) {
-        if (s.zones[zone.id]?.visited && zone.ingredient.effect === 'allProduction') {
-            zoneMultiplier += ((zone.ingredient.value - 1) * zoneBonusBoost);
-        }
-    }
-    totalProduction *= zoneMultiplier;
-
-    // Apply achievement bonuses
-    for (const ach of ACHIEVEMENTS) {
-        if (s.achievements.includes(ach.id) && ach.bonus?.type === 'allProduction') {
-            totalProduction *= (1 + ach.bonus.value);
-        }
-    }
-
-    // Apply Cosmic Memory prestige multiplier
-    if (s.cosmicMemory > 0) {
-        totalProduction *= (1 + s.cosmicMemory * 0.10);
-    }
-
-    // Apply Patron Global Buffs
-    if (s.patronBuffs) {
-        for (const buff of s.patronBuffs) {
-            if (buff.type === 'globalProduction') {
-                totalProduction *= (1 + buff.value);
-            }
-        }
-    }
-
-    return totalProduction;
+/** Taps a second from one Star Cursor. */
+export function getCursorRate() {
+    return CURSOR_TAPS * collect(state).cursors;
 }
 
 /**
@@ -249,57 +194,19 @@ export function calculateProductionPerSecond() {
 export function getCursorIncome() {
     const cursorCount = state.buildings.starCursor || 0;
     if (cursorCount <= 0) return 0;
-    let cursorRate = 0.1; // base clicks/sec per cursor
-    for (const tech of SPACE_TECH_UPGRADES) {
-        if (tech.effect.type === 'passiveClick' && state.upgrades.includes(tech.id)) {
-            cursorRate *= (1 + tech.effect.value);
-        }
-    }
-    return getClickValue() * cursorCount * cursorRate;
+    return getClickValue() * cursorCount * getCursorRate();
+}
+
+/** What Cosmic Memory multiplies production and taps by. */
+export function getMemoryMultiplier(memory = state.cosmicMemory) {
+    return 1 + memory * MEMORY_BONUS;
 }
 
 // --- Click Handling ---
 
 export function getClickValue() {
-    const s = state;
-    let value = 1; // base
-
-    // Find highest purchased click upgrade
-    for (const upgrade of CLICK_UPGRADES) {
-        if (s.upgrades.includes(upgrade.id)) {
-            value = upgrade.clickValue;
-        }
-    }
-
-    // Apply click achievement bonuses
-    for (const ach of ACHIEVEMENTS) {
-        if (s.achievements.includes(ach.id) && ach.bonus?.type === 'clickValue') {
-            value *= (1 + ach.bonus.value);
-        }
-    }
-
-    // Apply zone clickValue bonuses
-    for (const zone of ZONES) {
-        if (s.zones[zone.id]?.visited && zone.ingredient.effect === 'clickValue') {
-            value *= zone.ingredient.value;
-        }
-    }
-
-    // Apply Cosmic Memory
-    if (s.cosmicMemory > 0) {
-        value *= (1 + s.cosmicMemory * 0.10);
-    }
-
-    // Apply Patron Click Buffs
-    if (s.patronBuffs) {
-        for (const buff of s.patronBuffs) {
-            if (buff.type === 'clickValue') {
-                value *= (1 + buff.value);
-            }
-        }
-    }
-
-    return value;
+    const m = collect(state);
+    return m.tapBase * m.tap;
 }
 
 export function handleClick() {
@@ -407,11 +314,7 @@ export function sellBuilding(buildingId) {
 // --- Upgrade Purchases ---
 
 export function getUpgradeCostDiscount() {
-    let discount = 1.0;
-    if (state.zones.trappist1c?.visited) {
-        discount *= 0.97;
-    }
-    return discount;
+    return collect(state).upgradeCost;
 }
 
 export function canAffordUpgrade(upgradeId) {
@@ -455,14 +358,7 @@ export function purchaseUpgrade(upgradeId) {
 // --- Spacecraft Purchases ---
 
 export function getSpacecraftCostDiscount() {
-    let discount = 1.0;
-    if (state.upgrades.includes('tech_gravityAssist')) {
-        discount *= 0.60;
-    }
-    if (state.zones.trappist1g?.visited) {
-        discount *= 0.80;
-    }
-    return discount;
+    return collect(state).shipCost;
 }
 
 export function canAffordSpacecraft(spacecraftId) {

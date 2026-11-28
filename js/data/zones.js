@@ -1,7 +1,7 @@
 /**
  * Nebula Brewery — Exploration Zones Data
- * Zones 1-8 for v1.0 (Earth Orbit → Oort Cloud) from GDD Section 5.3.
- * Zones 9-14 deferred to v1.5.
+ * Every zone from GDD Section 5.3, Earth Orbit to the Observable Universe Edge,
+ * the seven TRAPPIST-1 worlds from the Expansion, and Zone ∞.
  */
 
 export const ZONES = [
@@ -236,6 +236,65 @@ export const ZONES = [
             "TRAPPIST-1h may be the coldest of the seven, but it completes the system. Seven worlds around one small red star, 39 light-years away. When the Hubble Space Telescope launched in 1990, we knew of no planets outside our solar system. TRAPPIST-1 was discovered 27 years later. Science moves fast when it moves."
         ],
         ingredient: { name: 'The Final Ingredient', effect: 'allProduction', value: 2.0, description: 'All production x2.0' },
+        upgradeUnlock: null,
+    },
+    {
+        id: 'galacticCore',
+        name: 'The Galactic Core',
+        order: 18,
+        unlockCondition: (state) => state.spacecraft.includes('singularityDrive'),
+        discoveryText: "You approach the center of the Milky Way. A supermassive black hole. Sagittarius A*. 4 million solar masses. It pulls. You resist. You pour a drink into the void. It accepts. You are now on speaking terms with a black hole.",
+        realFacts: [
+            "Sagittarius A* (Sgr A*) has a mass of approximately 4 million Suns, compressed into a region smaller than Mercury's orbit around the Sun. The Event Horizon Telescope captured the first image of it in 2022.",
+            "Stars near the galactic center orbit Sgr A* at extraordinary speeds. The star S2 completes one orbit every 16 years at a top speed of ~5,000 miles per second - about 2.5% of the speed of light. General relativity effects are directly measurable in its orbit.",
+            "Despite being a supermassive black hole, Sgr A* is remarkably quiet for its size. It has periods of activity but is largely dormant. Some astronomers believe it feasted heavily in the past and is now resting. We respect this.",
+        ],
+        ingredient: { name: 'Singularity Essence', effect: 'allProduction', value: 3.0, description: 'All production +200%' },
+        upgradeUnlock: { name: 'Gravity Harness', effect: 'upgradeCost', description: 'All upgrade costs reduced by 20%' },
+    },
+    {
+        id: 'andromeda',
+        name: 'Andromeda Galaxy',
+        order: 19,
+        unlockCondition: (state) => state.zones.galacticCore?.visited && state.totalEarned >= 50000000,
+        discoveryText: "2.537 million light-years. Another galaxy. It's heading toward us. In 4.5 billion years, we'll collide and merge. You suggest merging the breweries too. Everyone agrees. These things take time.",
+        realFacts: [
+            "The Andromeda Galaxy (M31) contains approximately 1 trillion stars - roughly twice as many as the Milky Way. It is the largest galaxy in the Local Group and is visible to the naked eye from dark skies as a faint smudge.",
+            "Andromeda is approaching us at approximately 110 km/s. In about 4.5 billion years, Andromeda and the Milky Way will collide and eventually merge into a new elliptical galaxy. Astronomers have nicknamed the result 'Milkomeda.' Despite the collision, the chance of any individual star or planet colliding with another is essentially zero - space between stars is simply that vast.",
+            "When Andromeda is visible in the night sky, you are seeing it as it was 2.537 million years ago. Homo sapiens had not yet evolved. The light reaching your eyes left Andromeda before humans existed.",
+        ],
+        ingredient: { name: 'Galactic Merger Dust', effect: 'allProduction', value: 6.0, description: 'All production +500%' },
+        upgradeUnlock: { name: 'Intergalactic Trade Route', effect: 'tips', description: 'Tips arrive from other galaxies' },
+    },
+    {
+        id: 'universeEdge',
+        name: 'The Observable Universe Edge',
+        order: 20,
+        unlockCondition: (state) => state.spacecraft.includes('infinityVessel') && state.zones.andromeda?.visited && state.totalEarned >= 100000000,
+        discoveryText: "You've reached the limit. The cosmic horizon. Beyond this, light hasn't reached us yet. The universe expands faster than anything can travel. You wave goodbye to whatever is beyond. Maybe one day.",
+        realFacts: [
+            "The observable universe is approximately 93 billion light-years in diameter - despite being only 13.8 billion years old. This is because space itself expanded; the light from the edges left 13.8 billion years ago but those edges have since moved much farther away.",
+            "Beyond the observable universe edge, galaxies are receding from us faster than light - not because they're moving faster than light, but because the space between us is expanding. We can never observe them, and they can never observe us.",
+            "There is nothing special about this horizon. It is simply our limit of observation. To an observer elsewhere in the universe, the observable universe edge would be in a completely different direction, centered on them. Every point in the universe is the center of its own observable universe. You are the center. So is everything else.",
+        ],
+        ingredient: { name: 'Horizon Essence', effect: 'allProduction', value: 11.0, description: 'All production +1000%' },
+        upgradeUnlock: { name: 'Cosmic Horizon Telescope', effect: 'voidHint', description: 'Reveals a hint about Zone ∞' },
+    },
+    {
+        /* Zone ∞ (GDD 9.1). Not on the chart until it has been found, and no ship goes there: the way in is
+           door() in ui/app.js. Its ingredient changes no number at all (GDD 9.4); see the Void Essence in ui/chart.js. */
+        id: 'theVoid',
+        name: 'The Void',
+        order: 99,
+        secret: true,
+        unlockCondition: (state) => !!state.secretFlags?.voidFound,
+        discoveryText: "You shouldn't be here. The numbers don't make sense. The stars are wrong. You pour a drink. The void pours back. You are now in a reciprocal relationship with nothingness. It's complicated.",
+        realFacts: [
+            "Most of the universe is empty space. Vast cosmic voids exist between the filaments and walls of galaxies. The largest known void - the Bootes Void - is 330 million light-years across and contains only ~60 galaxies where thousands should exist.",
+            "Some researchers have proposed that the anomalous emptiness of certain voids may be evidence of other universes pressing against our own - their gravity creating underdense regions from our side of the boundary.",
+            "In some models of the multiverse, the void between universes is not truly empty but filled with quantum foam - constant fluctuations in spacetime that can, under the right conditions, spontaneously generate new universes. You are in one of those universes now. So is everything you have ever loved.",
+        ],
+        ingredient: { name: 'Void Essence', effect: 'none', value: 1, description: '???', revealed: 'No bonus. Some things are not about the numbers.' },
         upgradeUnlock: null,
     }
 ];

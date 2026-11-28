@@ -79,7 +79,7 @@ export const SPACECRAFT = [
         name: 'The Absurdity',
         cost: 100000000,
         range: 'Beyond known space',
-        zones: ['theVoid'],
+        zones: [],                 /* the Void is not somewhere a ship can take you */
         specialAbility: '[REDACTED]',
         realInspiration: '"Some doors open from the other side."',
         flavorText: "We don't talk about the Absurdity. Not because it's secret. Because language hasn't caught up to what it is yet. You'll know when you're ready. The Absurdity will wait. It's patient.",

@@ -129,6 +129,36 @@ export const ACHIEVEMENTS = [
         condition: (s) => s.zones.oortCloud?.visited, bonus: { type: 'allProduction', value: 0.30 },
         flavorText: "You're at the edge of the solar system. The Sun is a star now. Just another star. You feel something."
     },
+    {
+        id: 'exp_interstellarBartender', name: 'Interstellar Bartender', category: 'exploration',
+        condition: (s) => s.zones.proximaCentauri?.visited, bonus: { type: 'allProduction', value: 0.50 },
+        flavorText: "First contact was made via a bottle of Star Ale left in a habitable zone. History books noted."
+    },
+    {
+        id: 'exp_sevenWonders', name: 'Seven Wonders', category: 'exploration',
+        condition: (s) => ['b', 'c', 'd', 'e', 'f', 'g', 'h'].every((p) => s.zones['trappist1' + p]?.unlocked), bonus: { type: 'allProduction', value: 0.75 },
+        flavorText: "Seven worlds. Three habitable. One brewery. The ratios are improving."
+    },
+    {
+        id: 'exp_blackHoleSommelier', name: 'Black Hole Sommelier', category: 'exploration',
+        condition: (s) => s.zones.galacticCore?.visited, bonus: null,
+        flavorText: "You poured a drink into a supermassive black hole and it accepted. You're now on speaking terms with the center of the galaxy."
+    },
+    {
+        id: 'exp_galacticAmbassador', name: 'Galactic Ambassador', category: 'exploration',
+        condition: (s) => s.zones.andromeda?.visited, bonus: null,
+        flavorText: "2.537 million light-years. You got there. You introduced yourself. You left a menu."
+    },
+    {
+        id: 'exp_horizonWalker', name: 'Horizon Walker', category: 'exploration',
+        condition: (s) => s.zones.universeEdge?.visited, bonus: null,
+        flavorText: "You reached the edge of what can be seen. Beyond this: the unobservable. Beyond that: the unknown. You're taking notes."
+    },
+    {
+        id: 'exp_theVoidKnows', name: 'The Void Knows', category: 'exploration', hidden: true,
+        condition: (s) => s.zones.theVoid?.visited, bonus: null,
+        flavorText: "You shouldn't be here. The game is proud of you."
+    },
 
     // --- Click Achievements (GDD 7.4) ---
     {

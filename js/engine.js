@@ -457,8 +457,10 @@ export function getPrestigeThreshold() {
 }
 
 export function getPrestigeReward() {
-    // Earn 1 Cosmic Memory per prestige + bonus for excess stardust
-    return 1 + Math.floor(state.totalEarned / getPrestigeThreshold());
+    // One Cosmic Memory per Big Bang. The design document counts them as the same thing
+    // ("at least 5 Cosmic Memory points (prestiges)", GDD 9.1), and a reward that grew with the
+    // stardust earned paid millions of points to anyone who waited half an hour before collapsing.
+    return 1;
 }
 
 export function canPrestige() {

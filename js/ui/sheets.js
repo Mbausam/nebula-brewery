@@ -11,7 +11,7 @@ import { ACHIEVEMENTS } from '../data/achievements.js';
 import { ZONES } from '../data/zones.js';
 import { getPatron } from '../data/patrons.js';
 import * as audio from '../audio.js';
-import { exportSave, importSave, wipeSave, saveGame } from '../save.js';
+import { exportSave, importSave, wipeSave, saveGame, importProblem } from '../save.js';
 import { UI_ICONS } from './icons.js';
 
 const BIG_BANG_FACTS = [
@@ -137,7 +137,7 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
             } else if (a === 'import') {
                 if (!box.value.trim()) { note.textContent = 'Paste a save string into the box first.'; box.focus(); return; }
                 if (importSave(box.value)) { note.textContent = 'Loaded. Reopening the bar…'; setTimeout(() => location.reload(), 600); }
-                else note.textContent = 'That does not look like a Nebula Brewery save.';
+                else note.textContent = importProblem() === 'newer' ? 'That save comes from a newer version of Nebula Brewery. Reload the page to update, then load it again.' : 'That does not look like a Nebula Brewery save.';
             } else if (a === 'wipe') {
                 if (Date.now() - armed < 5000) { wipeSave(); location.reload(); return; }
                 armed = Date.now();

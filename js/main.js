@@ -9,7 +9,7 @@
 
 import { state, replaceState } from './state.js';
 import * as engine from './engine.js';
-import { loadGame, saveGame, startAutoSave, calculateOfflineProduction } from './save.js';
+import { loadGame, saveGame, startAutoSave, calculateOfflineProduction, newerSave, storedSave } from './save.js';
 import { createRenderer, CAPTURE } from './gfx/renderer.js';
 import { createHomeScene } from './scenes/home.js';
 import { createPlaces } from './scenes/zones.js';
@@ -20,6 +20,28 @@ import { setSoundEnabled } from './audio.js';
 
 (function boot() {
     const saved = loadGame();
+    if (newerSave()) {
+        /* The save was written by a later release than this copy of the page (a stale cache, or a release
+           rolled back). Do not play over it, and do not start anything that would save. */
+        const app = document.getElementById('app');
+        app.innerHTML = `<div class="noscript"><div style="max-width: 46ch">
+            <p>Your save was written by a newer version of Nebula Brewery than the one this page just loaded. It has not been touched.</p>
+            <p style="margin-top: 22px"><button type="button" class="btn go" data-a="reload">Reload to update</button> <button type="button" class="btn" data-a="copy">Copy my save</button></p>
+            <p class="note" role="status"></p>
+        </div></div>`;
+        app.addEventListener('click', (e) => {
+            const a = e.target.dataset.a, note = app.querySelector('.note');
+            if (a === 'reload') location.reload();
+            else if (a === 'copy') {
+                const data = storedSave();
+                const done = () => { note.textContent = 'Save copied. Keep it somewhere safe.'; };
+                const fail = () => { note.textContent = 'Could not copy it. Your save is still stored in this browser.'; };
+                if (data && navigator.clipboard) navigator.clipboard.writeText(data).then(done, fail);
+                else fail();
+            }
+        });
+        return;
+    }
     if (saved) replaceState(saved);
     if (!state.secretFlags) state.secretFlags = {};
     /* v1 handed the Void to anyone who bought The Absurdity. Now it has to be found. */

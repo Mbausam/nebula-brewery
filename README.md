@@ -46,8 +46,8 @@ Runs at 60 fps on a 2017 laptop with integrated graphics. If a frame runs long, 
 - **News ticker** — scrolling headlines blending real space facts with absurdity ("Pluto sends strongly-worded letter to IAU regarding 'planet' reclassification")
 - **Procedural audio** — Web Audio API sounds, no external files
 - **Offline production** — earn 50% stardust while away, capped at 8 hours
-- **Save/load** — localStorage with export/import as base64 strings
-- **Zero dependencies** — no frameworks, no build step, no npm. Just vanilla JS, HTML, CSS and GLSL.
+- **Save/load** — kept in your browser, with a save file you can download and carry to any device, automatic backups (before every update, before every Big Bang, once a day), and export/import as text
+- **Zero dependencies** — no frameworks, no build step, nothing to install. Just vanilla JS, HTML, CSS and GLSL.
 
 ---
 
@@ -59,14 +59,26 @@ git clone https://github.com/Mbausam/nebula-brewery.git
 
 # Start any static server (ES modules need HTTP, not file://)
 cd nebula-brewery
-python -m http.server 8080
+node tools/serve.mjs          # or: python -m http.server 8080
 
 # Open http://localhost:8080
 ```
 
-That's it. No `npm install`. No build step. Open the browser and click the star.
+That's it. No `npm install`. No build step. Open the browser and click the star. `tools/serve.mjs` also prints your address on the local network, which is the easy way to try it on a phone.
 
 Needs a browser with WebGL2 (every current one). On localhost, or with `?dev` on the address, a `__nb` handle is available in the console: `__nb.show('galacticCore')` jumps to any place by its zone id, `__nb.show()` comes home.
+
+### Checking your changes
+
+Everything here runs on Node 22 or later with nothing installed. `package.json` exists only to name these commands; it has no dependencies.
+
+```bash
+node --test               # the rules of the game, the data, saves from every old version, the shaders
+node tools/sim.mjs        # plays the real engine with a simulated player and prints when each milestone arrives
+node tools/smoke.mjs      # opens the game in headless Chrome: every place, a Big Bang, old saves, a second tab
+```
+
+If you add content, `node --test` is the one to run: it knows that every id must exist, every unlock condition must be reachable, and every effect must be one the engine applies. Each of those rules is there because the game once shipped without it.
 
 ---
 
@@ -99,10 +111,13 @@ nebula-brewery/
 ├── css/
 │   └── main.css            # The room: sign, tally, menu, bar, sheets, star chart
 ├── js/
-│   ├── main.js             # Bootstrap — loads save, opens the window, starts the loop
-│   ├── engine.js           # Core game loop, production, purchases, prestige
+│   ├── main.js             # Bootstrap — one tab only, loads save, opens the window, starts the loop
+│   ├── engine.js           # The rules: tick(dt, now, rng), production, purchases, prestige, time away
 │   ├── state.js            # Event-driven state with pub/sub
-│   ├── save.js             # localStorage persistence, export/import, offline calc
+│   ├── save.js             # localStorage persistence, versions and migrations, backups, save files
+│   ├── tab.js              # Settles which browser tab plays when two are open
+│   ├── diagnostics.js      # The text a player can copy into a bug report (nothing is ever sent)
+│   ├── version.js          # The release number
 │   ├── format.js           # Large number formatting (K, M, B, T... Googol)
 │   ├── audio.js            # Web Audio API procedural sound system
 │   ├── data/
@@ -111,7 +126,7 @@ nebula-brewery/
 │   │   ├── spacecraft.js   # 8 spacecraft tiers
 │   │   ├── zones.js        # Every zone, with real space facts
 │   │   ├── achievements.js # Achievements, hidden ones included
-│   │   ├── news.js         # 180+ ticker headlines
+│   │   ├── news.js         # 110 ticker headlines (more are written in docs/ and on their way in)
 │   │   └── patrons.js      # 10 patrons with dialogue trees
 │   ├── gfx/                # What draws the universe
 │   │   ├── gl.js           # Small WebGL2 toolkit: programs, render targets, bloom, GLSL blocks
@@ -135,12 +150,20 @@ nebula-brewery/
 ├── assets/
 │   ├── favicon.svg
 │   └── fonts/              # Fraunces, Tilt Neon, Space Mono (SIL Open Font License, included)
+├── tests/                  # node --test: data, engine, saves, shaders, the project's own files
+│   └── fixtures/           # A save from every version of the save format, loaded by every release
+├── tools/
+│   ├── serve.mjs           # A static server, for playing locally or on a phone over Wi-Fi
+│   ├── sim.mjs             # The pacing simulator: the real engine, a simulated player
+│   ├── smoke.mjs           # The whole game in headless Chrome
+│   └── cdp.mjs             # The zero-dependency browser driver the smoke test uses
+├── package.json            # Names the commands above. No dependencies.
 └── docs/
     ├── NEBULA_BREWERY_GDD_v1.0.txt        # Full Game Design Document
     └── NEBULA_BREWERY_Expansion_Vol1.txt  # Expansion content supplement
 ```
 
-The split is strict: `engine.js`, `state.js`, `save.js` and `data/` never touch the page, `scenes/` never read the game state (the interface tells them what to show), and `ui/` decides nothing (every number comes from the engine). Saves from v1 load unchanged.
+The split is strict: `engine.js`, `state.js`, `save.js` and `data/` never touch the page, `scenes/` never read the game state (the interface tells them what to show), and `ui/` decides nothing (every number comes from the engine). The engine reads no clock of its own: the browser, the tests and the simulator each hand it the time. Saves from every earlier version load, and `tests/fixtures` holds one of each to prove it.
 
 ---
 

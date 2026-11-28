@@ -150,7 +150,7 @@ export const PATRONS = [
         name: 'The Last Signal',
         description: 'A signal from a distant civilization, arrived here without a sender.',
         drink: '(Points at whatever the person next to them is having)',
-        unlockCondition: (state) => state.upgrades.includes('interstellarBeacon'),
+        unlockCondition: (state) => state.upgrades.includes('tech_interstellarBeacon'),
         firstEncounter: "[TRANSLATED] We sent this a long time ago. We wanted someone to know we were here. You heard us. That is everything we hoped for.",
         dialogue: [
             { cond: s => true, text: "[TRANSLATED] The civilization that sent me - I don't know if they're still there. What I know is: they were there when they sent me. That is real." },

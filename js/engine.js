@@ -12,13 +12,122 @@ import { ACHIEVEMENTS } from './data/achievements.js';
 import { MILESTONE_NEWS } from './data/news.js';
 import { getUnlockedPatrons, getPatron } from './data/patrons.js';
 
+/**
+ * The engine's clock. Nothing below reads Date.now() or Math.random() for itself: the browser loop
+ * hands the real ones to tick(), and the tests and the simulator hand in their own.
+ */
+const clock = { now: Date.now(), rng: Math.random };
+
+export const PATRON_STAY = 180000;      // a patron stays three minutes
+export const PATRON_GAP = 300000;       // and the next is at least five minutes behind
+export const AWAY_AFTER = 90;           // seconds without a tick before the time counts as time away
+export const AWAY_MIN = 60;             // shorter absences earn nothing extra
+export const AWAY_CAP = 8 * 60 * 60;    // at most eight hours of an absence count
+export const AWAY_RATE = 0.5;           // and they count at half speed
+
 let lastTick = Date.now();
 let tickInterval = null;
 let uiCallback = null;
 
+/** The time the engine last heard, in milliseconds. */
+export function getNow() {
+    return clock.now;
+}
+
 // --- Game Loop ---
 
-export function startGameLoop(onUpdate) {
+/**
+ * Advance the game by dt seconds, ending at `now`. This is the whole game: the browser calls it
+ * ten times a second, the tests and the simulator call it as fast as they like.
+ */
+export function tick(dt, now = Date.now(), rng = Math.random) {
+    clock.now = now;
+    clock.rng = rng;
+    if (!(dt > 0)) return;
+
+    // Accumulate playtime
+    state.totalPlaytime += dt;
+
+    // Add production from buildings, and the taps of the Star Cursors
+    const earned = (calculateProductionPerSecond() + getCursorIncome()) * dt;
+    if (earned > 0) {
+        state.stardust += earned;
+        state.totalEarned += earned;
+    }
+
+    // Whatever was due by now happens, then the checks
+    settle(now);
+    checkMilestoneNews();
+    checkAchievements();
+    checkPatrons(dt);
+    checkZoneDiscoveries();
+}
+
+/**
+ * Time that passed with nobody at the bar: the tab was closed, or the machine slept.
+ * Buildings work at half speed, for at most eight hours of it, and whatever was due in that
+ * time happens when it was due. Adds what was earned and returns it.
+ */
+export function away(seconds, now = Date.now(), rng = Math.random) {
+    clock.now = now;
+    clock.rng = rng;
+    if (!(seconds > 0)) return 0;                       // a clock set backwards buys nothing
+    if (seconds >= AWAY_CAP) {
+        if (!state.secretFlags) state.secretFlags = {};
+        state.secretFlags.idleFor8Hours = true;         // "Waiting on the Universe"
+    }
+
+    let t = now - seconds * 1000;                       // where we are in the absence
+    let left = seconds >= AWAY_MIN ? Math.min(seconds, AWAY_CAP) : 0;      // seconds that still count
+    let earned = 0;
+    const work = (until) => {
+        const span = Math.min(Math.max((until - t) / 1000, 0), left);
+        earned += span * calculateProductionPerSecond() * AWAY_RATE;
+        left -= span;
+        t = Math.max(t, until);
+    };
+    for (let guard = 0; guard < 1000; guard++) {
+        const next = due()[0];
+        if (!next || next.at > now) break;
+        work(next.at);
+        clock.now = Math.max(next.at, now - seconds * 1000);
+        next.run(clock.now);
+    }
+    work(now);
+    clock.now = now;
+
+    earned = Math.floor(earned);
+    if (earned > 0) {
+        state.stardust += earned;
+        state.totalEarned += earned;
+    }
+    return earned;
+}
+
+/**
+ * What is due to happen at a known time, soonest first. Today that is a patron finishing their
+ * drink; ships arriving and specials ending join this list in later releases.
+ */
+function due() {
+    const list = [];
+    if (state.activePatron) list.push({ at: state.activePatron.arrivalTime + PATRON_STAY, run: departPatron });
+    return list.sort((a, b) => a.at - b.at);
+}
+
+/** Let everything that was due by `now` happen, in order. */
+function settle(now) {
+    for (let guard = 0; guard < 1000; guard++) {
+        const next = due()[0];
+        if (!next || next.at >= now) return;
+        next.run(now);
+    }
+}
+
+/**
+ * The browser's loop. onUpdate runs every animation frame; onAway(earned, seconds) runs when the
+ * page comes back from a gap too long to have been playing (a sleeping laptop, a frozen tab).
+ */
+export function startGameLoop(onUpdate, onAway) {
     uiCallback = onUpdate;
     lastTick = Date.now();
 
@@ -27,40 +136,12 @@ export function startGameLoop(onUpdate) {
         const now = Date.now();
         const dt = (now - lastTick) / 1000; // seconds since last tick
         lastTick = now;
-
-        // Accumulate playtime
-        state.totalPlaytime += dt;
-
-        // Add production from buildings
-        const production = calculateProductionPerSecond();
-        const earned = production * dt;
-        if (earned > 0) {
-            state.stardust += earned;
-            state.totalEarned += earned;
+        if (dt > AWAY_AFTER) {
+            const earned = away(dt, now);
+            if (onAway) onAway(earned, dt);
+        } else {
+            tick(dt, now);
         }
-
-        // Auto-click from Star Cursors
-        const cursorCount = state.buildings.starCursor || 0;
-        if (cursorCount > 0) {
-            let cursorRate = 0.1; // base clicks/sec per cursor
-            for (const tech of SPACE_TECH_UPGRADES) {
-                if (tech.effect.type === 'passiveClick' && state.upgrades.includes(tech.id)) {
-                    cursorRate *= (1 + tech.effect.value);
-                }
-            }
-            const clicksPerSecond = cursorCount * cursorRate;
-            const autoClickValue = getClickValue() * clicksPerSecond * dt;
-            if (autoClickValue > 0) {
-                state.stardust += autoClickValue;
-                state.totalEarned += autoClickValue;
-            }
-        }
-
-        // Check unlocks
-        checkMilestoneNews();
-        checkAchievements();
-        checkPatrons();
-        checkZoneDiscoveries();
     }, 100);
 
     // UI update via requestAnimationFrame
@@ -74,6 +155,7 @@ export function startGameLoop(onUpdate) {
 export function stopGameLoop() {
     if (tickInterval) clearInterval(tickInterval);
     tickInterval = null;
+    uiCallback = null;
 }
 
 // --- Production Calculations ---
@@ -158,6 +240,22 @@ export function calculateProductionPerSecond() {
     }
 
     return totalProduction;
+}
+
+/**
+ * Stardust per second from Star Cursors tapping on their own. It is not part of
+ * calculateProductionPerSecond(), and the tally on screen does not show it yet.
+ */
+export function getCursorIncome() {
+    const cursorCount = state.buildings.starCursor || 0;
+    if (cursorCount <= 0) return 0;
+    let cursorRate = 0.1; // base clicks/sec per cursor
+    for (const tech of SPACE_TECH_UPGRADES) {
+        if (tech.effect.type === 'passiveClick' && state.upgrades.includes(tech.id)) {
+            cursorRate *= (1 + tech.effect.value);
+        }
+    }
+    return getClickValue() * cursorCount * cursorRate;
 }
 
 // --- Click Handling ---
@@ -486,6 +584,7 @@ export function performPrestige() {
     const newsHistory = [...state.newsHistory];
     const patronBuffs = state.patronBuffs ? [...state.patronBuffs] : [];
     const patronVisits = state.stats.patronVisits ? { ...state.stats.patronVisits } : {};
+    const keepsakes = { ...(state.keepsakes || {}) };
 
     // Reset buildings, upgrades, stardust, spacecraft, zones
     state.stardust = 0;
@@ -509,11 +608,12 @@ export function performPrestige() {
     state.secretFlags = secretFlags;
     state.newsHistory = newsHistory;
     state.patronBuffs = patronBuffs;
+    state.keepsakes = keepsakes;
     state.activePatron = null;
-    state.lastPatronVisit = Date.now();
+    state.lastPatronVisit = clock.now;
     state.stats = { totalBuildingsPurchased: 0, zonesVisited: 0, factsRead: 0, patronVisits };
-    state.sessionStart = Date.now();
-    state.lastSaved = Date.now();
+    state.sessionStart = clock.now;
+    state.lastSaved = clock.now;
 
     return { cosmicMemory, prestigeCount, reward };
 }
@@ -579,24 +679,19 @@ export function popPendingNews() {
 
 // --- Patron System ---
 
-export function checkPatrons() {
-    // If a patron is already here, they stay for 3 minutes (180,000ms)
-    if (state.activePatron) {
-        if (Date.now() - state.activePatron.arrivalTime > 180000) {
-            departPatron();
-        }
-        return;
-    }
+export function checkPatrons(dt = 0.1) {
+    // A patron who is here stays until settle() sees them out
+    if (state.activePatron) return;
 
-    // Cooldown between patron visits: 5 minutes (300,000ms)
-    if (Date.now() - state.lastPatronVisit < 300000) return;
+    // Cooldown between patron visits: 5 minutes
+    if (clock.now - state.lastPatronVisit < PATRON_GAP) return;
 
-    // Small chance every 100ms tick to spawn one if they're available
-    if (Math.random() < 0.005) {
+    // One chance in 200 every tenth of a second, whatever the length of the tick
+    if (clock.rng() < 1 - Math.pow(0.995, dt * 10)) {
         const available = getUnlockedPatrons(state);
         // Ensure they aren't the exact same one that just left? (Nah)
         if (available.length > 0) {
-            const chosen = available[Math.floor(Math.random() * available.length)];
+            const chosen = available[Math.floor(clock.rng() * available.length)];
             spawnPatron(chosen.id);
         }
     }
@@ -605,16 +700,16 @@ export function checkPatrons() {
 export function spawnPatron(id) {
     state.activePatron = {
         id: id,
-        arrivalTime: Date.now(),
+        arrivalTime: clock.now,
         dialogueTriggered: false
     };
-    state.lastPatronVisit = Date.now();
+    state.lastPatronVisit = clock.now;
 
     if (!state.stats.patronVisits) state.stats.patronVisits = {};
     state.stats.patronVisits[id] = (state.stats.patronVisits[id] || 0) + 1;
 }
 
-export function departPatron() {
+export function departPatron(at = clock.now) {
     if (!state.activePatron) return;
     const patron = getPatron(state.activePatron.id);
     if (patron) {
@@ -637,5 +732,5 @@ export function departPatron() {
         }
     }
     state.activePatron = null;
-    state.lastPatronVisit = Date.now();
+    state.lastPatronVisit = at;
 }

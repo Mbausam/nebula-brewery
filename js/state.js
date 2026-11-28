@@ -17,7 +17,7 @@ function emit(key, value) {
 }
 
 // --- Initial State Factory ---
-export function createInitialState() {
+export function createInitialState(now = Date.now()) {
   return {
     stardust: 0,
     totalEarned: 0,
@@ -49,7 +49,7 @@ export function createInitialState() {
     prestigeCount: 0,
 
     totalPlaytime: 0,   // Seconds
-    sessionStart: Date.now(),
+    sessionStart: now,
 
     settings: {
       sound: true,
@@ -58,9 +58,10 @@ export function createInitialState() {
       notifications: true,
     },
 
-    lastSaved: Date.now(),
+    lastSaved: now,
 
     secretFlags: {},
+    keepsakes: {},          // Things kept for their own sake; they survive every Big Bang
 
     newsHistory: [],        // IDs of one-time news already shown
     tickerQueue: [],        // Current ticker headline queue
@@ -75,7 +76,7 @@ export function createInitialState() {
 
     // Patron System State
     activePatron: null,
-    lastPatronVisit: Date.now(),
+    lastPatronVisit: now,
     patronBuffs: [],
   };
 }

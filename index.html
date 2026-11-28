@@ -8,6 +8,7 @@
   <meta name="description"
     content="Tap a star. Build a brewery. Travel from Earth orbit to the edge of everything. An idle game that renders the real physics, and accidentally teaches you astrophysics.">
   <meta name="theme-color" content="#06080F">
+  <meta name="nb-version" content="2.0.1">
 
   <meta property="og:title" content="Nebula Brewery">
   <meta property="og:description" content="The bar at the edge of the universe. An idle game where every place you discover is a live simulation.">
@@ -29,6 +30,63 @@
   <noscript>
     <p class="noscript">Nebula Brewery is a live simulation and needs JavaScript and WebGL2.</p>
   </noscript>
+
+  <!-- If the game cannot start, say so instead of leaving a black page. Nothing in here is sent
+       anywhere: the text is shown, and copied only if the player asks. Plain old JavaScript on purpose:
+       it has to work when the modules below do not. -->
+  <script>
+    (function () {
+      var log = window.__nbLog = [], shown = false;
+      var ISSUES = 'https://github.com/Mbausam/nebula-brewery/issues';
+      function version() { var m = document.querySelector('meta[name="nb-version"]'); return m ? m.content : '?'; }
+      function report() {
+        return ['Nebula Brewery ' + version() + ' could not start', 'When: ' + new Date().toISOString(), 'Page: ' + location.origin + location.pathname,
+          'Browser: ' + navigator.userAgent, 'Errors:'].concat(log.length ? log.map(function (l) { return '  ' + l; }) : ['  none recorded']).join('\n');
+      }
+      function show() {
+        if (shown || window.__nbBooted) return;
+        shown = true;
+        var d = document.createElement('div');
+        d.id = 'nb-fail';
+        d.setAttribute('role', 'alert');
+        d.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:28px;background:#06080f;color:#cfc8ba;font:16px/1.6 Georgia,serif;text-align:center';
+        d.innerHTML = '<div style="max-width:34em"><p style="font-size:22px;color:#fff">Nebula Brewery could not start.</p>' +
+          '<p>Something on this page failed to load, or stopped with an error. Your save has not been touched. Reloading usually fixes it.</p>' +
+          '<p style="margin:22px 0"><button type="button" data-a="reload" style="font:inherit;padding:8px 18px;margin:4px;border-radius:99px;border:0;background:#f5b041;color:#06080f;cursor:pointer">Reload</button>' +
+          '<button type="button" data-a="copy" style="font:inherit;padding:8px 18px;margin:4px;border-radius:99px;border:1px solid #555;background:none;color:inherit;cursor:pointer">Copy what went wrong</button></p>' +
+          '<p data-note style="font-size:13px;opacity:.7">If it keeps happening, the copied text is what a maintainer needs: <a style="color:inherit" href="' + ISSUES + '" target="_blank" rel="noopener">report it here</a>.</p></div>';
+        d.addEventListener('click', function (e) {
+          var a = e.target.getAttribute && e.target.getAttribute('data-a');
+          if (a === 'reload') location.reload();
+          else if (a === 'copy') {
+            var note = d.querySelector('[data-note]'), text = report();
+            var done = function () { note.textContent = 'Copied.'; };
+            var fail = function () {
+              var t = document.createElement('textarea');
+              t.value = text; t.style.cssText = 'width:100%;height:9em;margin-top:10px';
+              note.textContent = ''; note.appendChild(t); t.select();
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail); else fail();
+          }
+        });
+        (document.body || document.documentElement).appendChild(d);
+      }
+      function note(kind, text, fatal) {
+        if (log.length < 30) log.push(new Date().toISOString().slice(11, 19) + ' ' + kind + ': ' + String(text).slice(0, 400));
+        if (fatal && !window.__nbBooted) setTimeout(show, 1500);        /* a moment's grace: the game may start anyway */
+      }
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && t.tagName) note('load', t.src || t.href || t.tagName, t.tagName === 'SCRIPT');      /* a file that did not arrive */
+        else note('error', (e.message || 'unknown') + (e.filename ? ' at ' + e.filename.split('/').pop() + ':' + e.lineno : ''), true);
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason;
+        note('promise', (r && (r.stack || r.message)) || r, true);
+      });
+      setTimeout(function () { if (!window.__nbBooted) note('boot', 'the game had not started after 20 seconds', true); }, 20000);
+    })();
+  </script>
 
   <script type="module" src="js/main.js"></script>
 </body>

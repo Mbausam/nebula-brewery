@@ -11,7 +11,9 @@ import { ACHIEVEMENTS } from '../data/achievements.js';
 import { ZONES } from '../data/zones.js';
 import { getPatron } from '../data/patrons.js';
 import * as audio from '../audio.js';
-import { exportSave, importSave, wipeSave, saveGame, importProblem } from '../save.js';
+import { exportSave, importSave, exportFile, importFile, wipeSave, saveGame, importProblem, listBackups, restoreBackup, backupNow } from '../save.js';
+import { diagnostics } from '../diagnostics.js';
+import { VERSION, ISSUES_URL } from '../version.js';
 import { UI_ICONS } from './icons.js';
 
 const BIG_BANG_FACTS = [
@@ -21,6 +23,14 @@ const BIG_BANG_FACTS = [
     "Before the Big Bang, there was no 'before.' Time itself began with the Big Bang.",
     'The observable universe contains approximately 2 trillion galaxies. Each was seeded by tiny quantum fluctuations in the first fraction of a second.',
 ];
+
+/* what each kind of backup is, in the player's words */
+const BACKUP_NAMES = {
+    migration: 'Before the last update',
+    bang: 'Before the last Big Bang',
+    replaced: 'Before the last load, restore or fresh start',
+    day: 'First visit that day',
+};
 
 function el(tag, cls, html) {
     const e = document.createElement(tag);
@@ -37,11 +47,13 @@ function bonusText(b) {
     const pct = `+${Math.round(b.value * 100)}%`;
     return b.type === 'allProduction' ? `${pct} production` : b.type === 'clickValue' ? `${pct} per tap` : '';
 }
+const when = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
 export function createSheets({ app, renderer, home, toast, news, refresh, bigBang }) {
     let current = null;
+    const waiting = [];             /* sheets that want to open once the one on screen is closed */
 
-    function close() {
+    function dismiss() {
         if (!current) return;
         const { veil, onClose } = current;
         current = null;
@@ -49,8 +61,17 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
         setTimeout(() => veil.remove(), 380);
         if (onClose) onClose();
     }
+    function close() {
+        dismiss();
+        if (!current && waiting.length) waiting.shift()();
+    }
+    /** run fn now if no sheet is open, otherwise when the open one closes */
+    function after(fn) {
+        if (!current) fn();
+        else waiting.push(fn);
+    }
     function open({ caps, title, body, wide, cls, onClose, veilClass }) {
-        close();
+        dismiss();
         const veil = el('div', 'veil' + (veilClass ? ' ' + veilClass : ''));
         const sheet = el('div', 'sheet' + (wide ? ' wide' : '') + (cls ? ' ' + cls : ''),
             `<button type="button" class="x" aria-label="Close">${UI_ICONS.close}</button>
@@ -71,6 +92,22 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
     }
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) close(); });
 
+    /* ── something the player should be told ──────────────── */
+    function notice({ caps, title, body, button = 'Understood', action }) {
+        const sheet = open({ caps, title, body });
+        const foot = sheet.foot();
+        if (action) {
+            const no = el('button', 'btn', 'Not now');
+            no.type = 'button';
+            no.addEventListener('click', close);
+            foot.appendChild(no);
+        }
+        const ok = el('button', 'btn go', button);
+        ok.type = 'button';
+        ok.addEventListener('click', () => { close(); if (action) action(); });
+        foot.appendChild(ok);
+    }
+
     /* ── the ledger ───────────────────────────────────────── */
     function ledger() {
         const s = state, visited = Object.values(s.zones).filter((z) => z.visited).length;
@@ -87,6 +124,8 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
             ['Big Bangs', String(s.prestigeCount)],
             ['Time behind the bar', clock(s.totalPlaytime)],
         ];
+        /* kept for its own sake: the Cosmic Memory figure from before it was audited down to one per Big Bang */
+        if (s.keepsakes?.memoryBeforeAudit) rows.splice(8, 0, ['Remembered before the audit', formatExact(s.keepsakes.memoryBeforeAudit)]);
         const got = new Set(s.achievements);
         const cards = ACHIEVEMENTS.map((a) => {
             const have = got.has(a.id), secret = a.hidden && !have;
@@ -99,24 +138,62 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
     }
 
     /* ── settings ─────────────────────────────────────────── */
+    /** hand the player their save as a file; returns false if it could not be made */
+    function downloadSave() {
+        const text = exportFile();
+        if (!text) return false;
+        const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        a.href = url;
+        a.download = `nebula-brewery-save-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        return true;
+    }
     function settings() {
         const s = state.settings;
+        const backups = listBackups();
         const { body } = open({
             caps: 'House rules', title: 'Settings',
             body: `
               <label class="switch">Sound effects<input type="checkbox" data-k="sound" ${s.sound ? 'checked' : ''}><i></i></label>
               <label class="switch">Music<input type="checkbox" data-k="music" ${s.music ? 'checked' : ''}><i></i></label>
+              <div class="caps part">Your save</div>
               <div class="stack">
-                <button type="button" class="btn" data-a="export">Copy save</button>
-                <button type="button" class="btn" data-a="import">Load a save</button>
-                <button type="button" class="btn danger" data-a="wipe">Start over</button>
+                <button type="button" class="btn" data-a="file">Save to a file</button>
+                <button type="button" class="btn" data-a="open">Load a file</button>
+                <button type="button" class="btn" data-a="export">Copy as text</button>
+                <button type="button" class="btn" data-a="import">Load from text</button>
               </div>
-              <textarea class="save" spellcheck="false" placeholder="A save string appears here when you copy, or paste one here to load it." aria-label="Save data"></textarea>
-              <div class="note"></div>`,
+              <input type="file" accept=".json,.txt,application/json,text/plain" hidden>
+              <textarea class="save" spellcheck="false" placeholder="A save appears here as text when you copy it, or paste one here to load it." aria-label="Save data"></textarea>
+              <div class="caps part">Backups kept in this browser</div>
+              <div class="backups">${backups.length ? backups.map((b) => `<div><span>${BACKUP_NAMES[b.kind] || b.kind}<small>${when(b.at)} · ${formatNumber(b.stardust)} stardust · ${b.bigBangs} Big Bang${b.bigBangs === 1 ? '' : 's'}</small></span><button type="button" class="btn" data-restore="${b.id}">Restore</button></div>`).join('') : '<p>None yet. One is made before every update and every Big Bang, and on the first visit of each day.</p>'}</div>
+              <div class="stack"><button type="button" class="btn danger" data-a="wipe">Start over</button></div>
+              <div class="note" role="status"></div>
+              <div class="about">Nebula Brewery ${VERSION} · <button type="button" class="link" data-a="diag">Copy diagnostics</button> · <a href="${ISSUES_URL}" target="_blank" rel="noopener">Report a problem</a></div>`,
         });
-        const note = body.querySelector('.note'), box = body.querySelector('textarea');
-        let armed = 0;
+        const note = body.querySelector('.note'), box = body.querySelector('textarea'), picker = body.querySelector('input[type="file"]');
+        const say = (t) => { note.textContent = t; };
+        const loaded = () => { say('Loaded. Reopening the bar…'); setTimeout(() => location.reload(), 600); };
+        const refused = () => say(importProblem() === 'newer' ? 'That save comes from a newer version of Nebula Brewery. Reload the page to update, then load it again.' : 'That does not look like a Nebula Brewery save.');
+        let armed = 0, armedFor = null;
+        const twice = (key, button, warning) => {              /* things with no undo need asking twice */
+            if (armedFor === key && Date.now() - armed < 5000) return true;
+            armed = Date.now();
+            armedFor = key;
+            button.textContent = 'Really? Click again';
+            say(warning);
+            return false;
+        };
         body.addEventListener('change', (e) => {
+            if (e.target === picker) {
+                const file = picker.files && picker.files[0];
+                if (!file) return;
+                file.text().then((text) => { if (importFile(text)) loaded(); else refused(); }, () => say('That file could not be read.'));
+                return;
+            }
             const k = e.target.dataset.k;
             if (!k) return;
             state.settings[k] = e.target.checked;
@@ -125,24 +202,38 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
             saveGame();
         });
         body.addEventListener('click', (e) => {
-            const a = e.target.dataset.a;
-            if (a === 'export') {
+            const restore = e.target.dataset.restore, a = e.target.dataset.a;
+            if (restore) {
+                if (!twice('restore:' + restore, e.target, 'This puts that backup in place of the game as it is now. The game as it is now becomes a backup itself.')) return;
+                if (restoreBackup(restore)) { say('Restored. Reopening the bar…'); setTimeout(() => location.reload(), 600); }
+                else say('That backup could not be restored.');
+            } else if (a === 'file') {
+                say(downloadSave() ? 'Saved to a file. It holds the whole game: keep it anywhere, load it on any device.' : 'Could not make a save file.');
+            } else if (a === 'open') {
+                picker.value = '';
+                picker.click();
+            } else if (a === 'export') {
                 const data = exportSave();
-                if (!data) { note.textContent = 'Could not make a save string.'; return; }
+                if (!data) { say('Could not make a save string.'); return; }
                 box.value = data;
                 box.select();
-                const done = () => { note.textContent = 'Save copied. Keep it somewhere safe.'; };
-                if (navigator.clipboard) navigator.clipboard.writeText(data).then(done, () => { note.textContent = 'Select the text above and copy it.'; });
-                else note.textContent = 'Select the text above and copy it.';
+                const done = () => say('Save copied. Keep it somewhere safe.');
+                if (navigator.clipboard) navigator.clipboard.writeText(data).then(done, () => say('Select the text above and copy it.'));
+                else say('Select the text above and copy it.');
             } else if (a === 'import') {
-                if (!box.value.trim()) { note.textContent = 'Paste a save string into the box first.'; box.focus(); return; }
-                if (importSave(box.value)) { note.textContent = 'Loaded. Reopening the bar…'; setTimeout(() => location.reload(), 600); }
-                else note.textContent = importProblem() === 'newer' ? 'That save comes from a newer version of Nebula Brewery. Reload the page to update, then load it again.' : 'That does not look like a Nebula Brewery save.';
+                if (!box.value.trim()) { say('Paste a save string into the box first.'); box.focus(); return; }
+                if (importSave(box.value)) loaded();
+                else refused();
             } else if (a === 'wipe') {
-                if (Date.now() - armed < 5000) { wipeSave(); location.reload(); return; }
-                armed = Date.now();
-                e.target.textContent = 'Really? Click again';
-                note.textContent = 'This erases everything, Cosmic Memory included. There is no undo.';
+                if (!twice('wipe', e.target, 'This starts a new game, Cosmic Memory included. The game as it is now is kept as a backup.')) return;
+                wipeSave();
+                location.reload();
+            } else if (a === 'diag') {
+                const text = diagnostics({ renderer });
+                box.value = text;
+                const done = () => say('Copied. Paste it into a report: it describes this browser and the game, and nothing about you.');
+                if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => { box.select(); say('Select the text above and copy it.'); });
+                else { box.select(); say('Select the text above and copy it.'); }
             }
         });
     }
@@ -178,6 +269,7 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
         go.addEventListener('click', () => {
             close();
             audio.playPrestigeSound();
+            backupNow('bang');                      /* the universe as it was, in case the collapse was a mistake */
             bigBang(() => {
                 const result = E.performPrestige();
                 saveGame();
@@ -223,5 +315,5 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
         sheet.foot().appendChild(ok);
     }
 
-    return { open, close, ledger, settings, prestige, patron, offline, busy: () => !!current, closePatron() { if (talking) close(); } };
+    return { open, close, after, notice, ledger, settings, downloadSave, prestige, patron, offline, busy: () => !!current, closePatron() { if (talking) close(); } };
 }

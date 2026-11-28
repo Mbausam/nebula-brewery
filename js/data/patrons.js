@@ -45,7 +45,7 @@ export const PATRONS = [
         name: '27% (Dark Matter)',
         description: 'Technically invisible. Detectable only by their gravitational effect on nearby barstools.',
         drink: 'Something I can interact with gravitationally',
-        unlockCondition: (state) => (s.buildings.darkMatterSiphon || 0) >= 10,
+        unlockCondition: (state) => (state.buildings.darkMatterSiphon || 0) >= 10,
         firstEncounter: "[STAFF LOG] Table 7 is occupied again. No visual confirmation. Barchair indented. Glass moved 14cm to the left. The usual setup.",
         dialogue: [
             { cond: s => true, text: "[You attempt conversation. The lights flicker once. A nearby Pulsar Engine hums slightly louder. You accept this as an answer.]" },
@@ -90,7 +90,7 @@ export const PATRONS = [
         name: 'Castor & Pollux',
         description: 'Two stars in a binary system. Have been orbiting each other for 4 billion years.',
         drink: "We'll share something. We always share something.",
-        unlockCondition: (state) => (s.buildings.pulsarEngine || 0) >= 1,
+        unlockCondition: (state) => (state.buildings.pulsarEngine || 0) >= 1,
         firstEncounter: "C: New place.\\\nP: We've been here before.\\\nC: That was a different brewery.\\\nP: Same stardust.\\\nC: ...Fair.",
         dialogue: [
             { cond: s => true, text: "P: Do you know we've completed approx 17 billion orbits of each other?\\\nC: I know.\\\nP: Does it feel like 17 billion?\\\nC: It feels like Tuesday." },
@@ -120,7 +120,7 @@ export const PATRONS = [
         name: 'Nova (Supernova Ghost)',
         description: 'The remnant consciousness of a star that went supernova 1,000 years ago.',
         drink: 'Anything warm. I’ve been cold for a while.',
-        unlockCondition: (state) => (s.buildings.blackHoleTap || 0) >= 1,
+        unlockCondition: (state) => (state.buildings.blackHoleTap || 0) >= 1,
         firstEncounter: "The explosion was 1054 CE. Chinese astronomers saw it. So bright it was visible in daylight for 23 days. I've always liked that they wrote it down.",
         dialogue: [
             { cond: s => true, text: "I left behind a nebula. The Crab Nebula. Very dramatic. Very red. Very me. In the center there's a pulsar... Part of me is still going." },
@@ -135,7 +135,7 @@ export const PATRONS = [
         name: 'The Student',
         description: 'First year of a PhD in astrophysics. Has not slept since Tuesday.',
         drink: 'Whatever has the most caffeine. And is hot. And maybe cold.',
-        unlockCondition: (state) => (s.buildings.observatory || 0) >= 25,
+        unlockCondition: (state) => (state.buildings.observatory || 0) >= 25,
         firstEncounter: "Oh wow okay so I found this place looking for the - doesn't matter. Can I just - is it okay if I just sit here? Is the coffee real?",
         dialogue: [
             { cond: s => true, text: "Pulsar timing arrays are basically the most elegant thing in science. You use pulsars as clocks. You're using dead stars as instruments." },

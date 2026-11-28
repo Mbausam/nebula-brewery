@@ -16,22 +16,38 @@ Every fact is real. Every joke is earned. Every upgrade makes you want the next 
 
 ---
 
+## 🌌 What's new in v2: the universe is real now
+
+v1 was a clicker *about* space. v2 puts you in it. The numbers, the rules and every word of the writing are the same game; everything you look at has been rebuilt.
+
+- **A window, not a web page.** One full-screen WebGL2 canvas shows your star and the nebula it lights. The interface is the bar you are standing in: a neon sign, the menu, the counter with its news ticker, and whoever is sitting at it.
+- **Everything you buy is out there.** Star cursors orbit and dart in to tap. Observatories sweep scan beams. Distilleries trail purple plumes. Pulsars spin, wormholes trade traffic, a Dyson swarm fills in panel by panel. Black hole taps and dark matter bend the starlight behind them, and multiverse taps tear the sky open onto somebody else's.
+- **A star chart at true scale.** Every place sits at its real distance on a logarithmic ruler, 408 km to 46.5 billion light-years: each step to the right is ten times further.
+- **You actually go there.** Each destination is drawn live. Earth, the Moon, Mars, Jupiter, Saturn and its rings, Pluto, the asteroid belt, a comet in the Oort Cloud with both of its tails, Proxima Centauri mid-flare, all seven TRAPPIST-1 worlds, Sagittarius A* (a real Schwarzschild black hole: every pixel follows a solved light path), Andromeda, and the deep field at the edge of what can be seen. The discovery text types itself out; the true facts arrive one at a time; a postcard of your first look is pinned to the chart.
+- **The four missing zones from the design document are in:** the Galactic Core, Andromeda, the Observable Universe Edge, and one more that is not on the chart.
+- **A Big Bang worth pressing the button for.** The button wakes up as you approach (dim at 50%, pulsing at 75%, glowing at 90%). Press it and everything you built spirals into the star, the screen goes white, then black, and a new star lights.
+- **Things that were written but never switched on, now work:** four regulars who could never walk in, three hidden achievements with no trigger, and six exploration achievements from the design document.
+- **Phones, keyboards, and people who get motion sick.** The menu becomes a drawer on small screens, Space or Enter taps the star, `M` opens the chart, and `prefers-reduced-motion` is respected.
+
+Runs at 60 fps on a 2017 laptop with integrated graphics. If a frame runs long, the renderer quietly lowers its own resolution rather than stutter.
+
+---
+
 ## ✨ Features
 
 - **Click a nebula star** — collect stardust, the game's single currency
 - **11 buildings** — from humble Observatories to Multiverse Taps that drain parallel universes (they don't know, probably)
 - **8 spacecraft tiers** — StarHopper to The Absurdity, each unlocking new exploration zones
-- **14 exploration zones** — Earth Orbit to the Observable Universe Edge, each with real NASA/EASA astronomical facts wrapped in absurdist commentary
+- **20 places to visit** — Earth Orbit to the Observable Universe Edge, each a live scene, each with real NASA/ESA astronomical facts wrapped in absurdist commentary
 - **60+ upgrades** — click upgrades, building upgrades, global production boosts, and space tech
-- **42+ achievements** — production milestones, exploration discoveries, and hidden secrets
+- **40+ achievements** — production milestones, exploration discoveries, and hidden secrets
 - **Big Bang Reset** — the prestige mechanic. Collapse your operation and restart with permanent Cosmic Memory multipliers
 - **10 unique patrons** — cosmic characters who visit your brewery bar with evolving dialogue trees
 - **News ticker** — scrolling headlines blending real space facts with absurdity ("Pluto sends strongly-worded letter to IAU regarding 'planet' reclassification")
 - **Procedural audio** — Web Audio API sounds, no external files
-- **Canvas particles** — stardust bursts, milestone flashes, tiered click feedback
 - **Offline production** — earn 50% stardust while away, capped at 8 hours
 - **Save/load** — localStorage with export/import as base64 strings
-- **Zero dependencies** — no frameworks, no build step, no npm. Just vanilla JS, HTML, and CSS.
+- **Zero dependencies** — no frameworks, no build step, no npm. Just vanilla JS, HTML, CSS and GLSL.
 
 ---
 
@@ -50,6 +66,8 @@ python -m http.server 8080
 
 That's it. No `npm install`. No build step. Open the browser and click the star.
 
+Needs a browser with WebGL2 (every current one). On localhost, or with `?dev` on the address, a `__nb` handle is available in the console: `__nb.show('galacticCore')` jumps to any place by its zone id, `__nb.show()` comes home.
+
 ---
 
 ## 🧠 The Educational Contract
@@ -57,6 +75,8 @@ That's it. No `npm install`. No build step. Open the browser and click the star.
 > Every real fact must be presented with absurd commentary that makes it MORE memorable, not less. The humor is the delivery mechanism for the education.
 
 Nebula Brewery has a hidden second purpose: it's a space education platform in disguise. Players will encounter real astronomical facts dressed as game flavor text, learn about actual spacecraft and cosmic phenomena through zone discovery, and absorb the true scale of the universe through escalating numbers. If you walk away knowing one real thing about space that you didn't know before — that's a win. If you learn ten, that's a triumph. If you go look something up, that's everything.
+
+v2 extends the contract to the pictures. The comet has two tails because comets do (gas blown straight back by the solar wind, dust lagging along the orbit). The TRAPPIST-1 planets circle at their real period ratios. Jupiter's bands shear past each other. The black hole's upper arc is the far side of its own disk, seen over the top.
 
 ---
 
@@ -75,57 +95,80 @@ Nebula Brewery has a hidden second purpose: it's a space education platform in d
 
 ```
 nebula-brewery/
-├── index.html              # Single-page app entry point
+├── index.html              # One canvas, one empty div
 ├── css/
-│   └── style.css           # Full design system (GDD Section 10)
+│   └── main.css            # The room: sign, tally, menu, bar, sheets, star chart
 ├── js/
-│   ├── main.js             # Bootstrap — loads save, starts loop
+│   ├── main.js             # Bootstrap — loads save, opens the window, starts the loop
 │   ├── engine.js           # Core game loop, production, purchases, prestige
 │   ├── state.js            # Event-driven state with pub/sub
-│   ├── ui.js               # DOM rendering, event binding, ticker animation
 │   ├── save.js             # localStorage persistence, export/import, offline calc
 │   ├── format.js           # Large number formatting (K, M, B, T... Googol)
 │   ├── audio.js            # Web Audio API procedural sound system
-│   ├── particles.js        # Canvas particle effects
-│   └── data/
-│       ├── buildings.js    # 11 buildings with full flavor text
-│       ├── upgrades.js     # Click, building, global, and space tech upgrades
-│       ├── spacecraft.js   # 8 spacecraft tiers
-│       ├── zones.js        # 14 exploration zones with real space facts
-│       ├── achievements.js # 42+ achievements
-│       ├── news.js         # 180+ ticker headlines
-│       └── patrons.js      # 10 patrons with dialogue trees
+│   ├── data/
+│   │   ├── buildings.js    # 11 buildings with full flavor text
+│   │   ├── upgrades.js     # Click, building, global, and space tech upgrades
+│   │   ├── spacecraft.js   # 8 spacecraft tiers
+│   │   ├── zones.js        # Every zone, with real space facts
+│   │   ├── achievements.js # Achievements, hidden ones included
+│   │   ├── news.js         # 180+ ticker headlines
+│   │   └── patrons.js      # 10 patrons with dialogue trees
+│   ├── gfx/                # What draws the universe
+│   │   ├── gl.js           # Small WebGL2 toolkit: programs, render targets, bloom, GLSL blocks
+│   │   └── renderer.js     # Frame loop, scene changes, resolution governor
+│   ├── scenes/             # What is out of the window
+│   │   ├── home.js         # Your star, its nebula, and the Big Bang
+│   │   ├── structures.js   # Everything you have built, in one instanced draw
+│   │   ├── planet.js       # Every world: baked surface maps, air, rings, moons, suns
+│   │   ├── places.js       # Where each zone really is, and how its scene is staged
+│   │   ├── zones.js        # Builds the scene for a zone
+│   │   ├── blackhole.js    # Sagittarius A*: light paths from a precomputed geodesic table
+│   │   ├── deep.js         # The comet, Andromeda, the deep field, and the Void
+│   │   └── sky.js          # Stars
+│   └── ui/                 # The room you are standing in
+│       ├── app.js          # Tally, shop, tapping the star, layout
+│       ├── chart.js        # Star chart, travel, arrivals, postcards
+│       ├── sheets.js       # Ledger, settings, Big Bang, patrons, welcome back
+│       ├── bar.js          # The counter, and who is sitting at it
+│       ├── ticker.js       # The news
+│       └── icons.js        # Line icons
 ├── assets/
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── fonts/              # Fraunces, Tilt Neon, Space Mono (SIL Open Font License, included)
 └── docs/
     ├── NEBULA_BREWERY_GDD_v1.0.txt        # Full Game Design Document
     └── NEBULA_BREWERY_Expansion_Vol1.txt  # Expansion content supplement
 ```
 
+The split is strict: `engine.js`, `state.js`, `save.js` and `data/` never touch the page, `scenes/` never read the game state (the interface tells them what to show), and `ui/` decides nothing (every number comes from the engine). Saves from v1 load unchanged.
+
 ---
 
 ## 🗺️ Roadmap
 
-### v1.0 (current)
+### v1.0
 - [x] Core idle loop — click, buildings, upgrades, prestige
 - [x] 11 buildings with full flavor text
-- [x] 8 spacecraft + 14 exploration zones
+- [x] 8 spacecraft + exploration zones
 - [x] News ticker, patrons, achievements
 - [x] Save/load with offline production
 
-### v1.5
-- [ ] Zone discovery cinematic animations
-- [ ] Real NASA/ESA image integration for zone backgrounds
+### v2.0 (current)
+- [x] The universe, rendered live (WebGL2)
+- [x] Zone discovery cinematics: every place is a scene you travel to
+- [x] Star chart at true logarithmic scale, with postcards
+- [x] Galactic Core, Andromeda, Observable Universe Edge, Zone ∞
+- [x] Big Bang cinematic
+- [x] Mobile layout and touch
+- [x] Statistics (the ledger)
+- [x] Accessibility: reduced motion, keyboard
+
+### Next
+- [ ] PWA support (installable, offline mode)
 - [ ] Golden record playable (actual Voyager audio)
 - [ ] Return visit dialogue for all zones
-
-### v2.0
-- [ ] PWA support (installable, offline mode)
-- [ ] Mobile-optimized touch controls
-- [ ] Statistics dashboard
-- [ ] Accessibility: reduced motion, high contrast, screen reader support
-
-### v3.0
+- [ ] Hidden upgrades from GDD section 9.2
+- [ ] High contrast mode, screen reader pass
 - [ ] Tier 11 building (unlocked post-prestige)
 - [ ] Seasonal events tied to real astronomical phenomena
 - [ ] Educator Mode — all facts with citations and deeper reading links
@@ -138,9 +181,9 @@ nebula-brewery/
 |---|---|
 | Language | JavaScript (ES6+ modules) |
 | UI | Vanilla JS + CSS Custom Properties |
+| Graphics | WebGL2, hand-written GLSL, no libraries |
 | State | Plain JS object + pub/sub |
 | Audio | Web Audio API (procedural) |
-| Particles | Canvas 2D |
 | Storage | localStorage |
 | Hosting | GitHub Pages (free, static) |
 
@@ -159,6 +202,8 @@ nebula-brewery/
 ## 📄 License
 
 MIT — brew freely.
+
+Fonts are under the SIL Open Font License; their licence texts sit beside them in `assets/fonts/`.
 
 ---
 

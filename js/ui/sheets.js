@@ -14,6 +14,7 @@ import * as audio from '../audio.js';
 import { exportSave, importSave, exportFile, importFile, wipeSave, saveGame, importProblem, listBackups, restoreBackup, backupNow } from '../save.js';
 import { diagnostics } from '../diagnostics.js';
 import { VERSION, ISSUES_URL } from '../version.js';
+import { describe } from '../effects.js';
 import { UI_ICONS } from './icons.js';
 
 const BIG_BANG_FACTS = [
@@ -41,11 +42,6 @@ function el(tag, cls, html) {
 function clock(seconds) {
     const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60);
     return h > 0 ? `${h} h ${m} min` : `${m} min`;
-}
-function bonusText(b) {
-    if (!b) return '';
-    const pct = `+${Math.round(b.value * 100)}%`;
-    return b.type === 'allProduction' ? `${pct} production` : b.type === 'clickValue' ? `${pct} per tap` : '';
 }
 const when = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -115,7 +111,7 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
         const rows = [
             ['Stardust in hand', formatNumber(s.stardust)],
             ['Brewed this universe', formatNumber(s.totalEarned)],
-            ['Per second', formatRate(E.calculateProductionPerSecond())],
+            ['Per second', formatRate(E.getIdleIncome())],
             ['Per tap', formatNumber(E.getClickValue())],
             ['Taps', formatExact(s.totalClicks)],
             ['Things built', formatExact(owned)],
@@ -129,7 +125,7 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
         const got = new Set(s.achievements);
         const cards = ACHIEVEMENTS.map((a) => {
             const have = got.has(a.id), secret = a.hidden && !have;
-            return `<div class="${have ? 'got' : ''}"><h5>${secret ? '???' : a.name}</h5><p>${secret ? 'Hidden. You will know it when it happens.' : a.flavorText}</p>${have && a.bonus ? `<small>${bonusText(a.bonus)}</small>` : ''}</div>`;
+            return `<div class="${have ? 'got' : ''}"><h5>${secret ? '???' : a.name}</h5><p>${secret ? 'Hidden. You will know it when it happens.' : a.flavorText}</p>${have && a.bonus && describe('achievement', a.bonus) ? `<small>${describe('achievement', a.bonus)}</small>` : ''}</div>`;
         }).join('');
         open({
             caps: `${s.achievements.length} of ${ACHIEVEMENTS.length} achievements`, title: 'The ledger', wide: true,
@@ -284,15 +280,9 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
     function patron() {
         const active = state.activePatron;
         if (!active) return;
-        const p = getPatron(active.id);
-        if (!p) return;
-        active.dialogueTriggered = true;
-        let text = p.firstEncounter;
-        if ((state.stats.patronVisits?.[active.id] || 0) > 1) {
-            for (let i = p.dialogue.length - 1; i >= 0; i--) {
-                try { if (p.dialogue[i].cond(state)) { text = p.dialogue[i].text; break; } } catch (e) { /* a condition may look at something not built yet */ }
-            }
-        }
+        const p = getPatron(active.id), said = E.patronLine();        /* the engine keeps track of what each patron has already said */
+        if (!p || !said) return;
+        const text = said.text;
         talking = true;
         open({
             caps: 'At the bar', title: p.name, cls: 'talk', veilClass: 'clear',
@@ -306,7 +296,7 @@ export function createSheets({ app, renderer, home, toast, news, refresh, bigBan
         if (!(amount > 0)) return;
         const sheet = open({
             caps: 'While you were away', title: 'The taps kept running',
-            body: `<p>Nobody was behind the bar, so everything ran at half speed. It still came to</p>
+            body: `<p>Nobody was behind the bar, so everything ran slower. It still came to</p>
                    <div class="rows"><div class="good">Stardust brewed<b>+${formatNumber(amount)} ✦</b></div></div>`,
         });
         const ok = el('button', 'btn go', 'Back to work');

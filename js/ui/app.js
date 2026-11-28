@@ -14,6 +14,7 @@ import { getBuilding, getBuildingFlavorText } from '../data/buildings.js';
 import { CLICK_UPGRADES, getAllUpgrades } from '../data/upgrades.js';
 import { SPACECRAFT } from '../data/spacecraft.js';
 import { ZONES } from '../data/zones.js';
+import { describe } from '../effects.js';
 import * as audio from '../audio.js';
 import { BUILDING_ICONS, UPGRADE_ICONS, UI_ICONS } from './icons.js';
 import { createTicker } from './ticker.js';
@@ -247,20 +248,7 @@ export function createUI({ renderer, home, places }) {
     function effectText(u) {
         if (u.clickValue) return `Each tap is worth ${formatNumber(u.clickValue)} ✦`;
         if (u.multiplier) return `${getBuilding(u.buildingId)?.name || 'Building'} output ×${u.multiplier}`;
-        const e = u.effect || {};
-        switch (e.type) {
-            case 'allProduction': return `All production ×${e.value}`;
-            case 'passiveProduction': return `All production +${Math.round((e.value - 1) * 100)}%`;
-            case 'passiveClick': return 'Star cursors tap faster';
-            case 'unlockTrappistPlanets': return 'Opens all seven TRAPPIST-1 planets';
-            case 'revealUpgrade': return 'Reveals the final answer';
-            case 'explorationSpeed': return `Exploration +${Math.round((e.value - 1) * 100)}%`;
-            case 'spacecraftDiscount': return `Spacecraft cost −${Math.round((1 - e.value) * 100)}%`;
-            case 'allZoneBonus': return `Everything you brought home from a zone ×${e.value}`;
-            case 'buildingMultiplier': return `${getBuilding(e.buildingId)?.name || 'Building'} output ×${e.value}`;
-            case 'unlockZones': return 'Opens the way further out';
-            default: return '';
-        }
+        return u.effect ? describe('upgrade', u.effect) : '';         /* written from what the engine applies, in effects.js */
     }
     const upIcon = (u) => (u.buildingId ? BUILDING_ICONS[u.buildingId] : u.clickValue ? UPGRADE_ICONS.click : u.id.startsWith('tech_') ? UPGRADE_ICONS.tech : UPGRADE_ICONS.global);
     const empty = el('div', 'empty', 'Nothing new on the shelf yet. Keep building.');
@@ -280,7 +268,7 @@ export function createUI({ renderer, home, places }) {
                 row.q.more.innerHTML = `<div class="item-desc">${u.flavorText}</div>`;
                 row.addEventListener('click', () => {
                     if (E.canAffordUpgrade(u.id) && E.purchaseUpgrade(u.id)) {
-                        if (getAllUpgrades().every((x) => state.upgrades.includes(x.id))) state.secretFlags.allUpgradesOneRun = true;    /* "Completionist" */
+                        if (E.getShelf().every((x) => state.upgrades.includes(x.id))) state.secretFlags.allUpgradesOneRun = true;    /* "Completionist" */
                         audio.playUpgradeSound();
                         home.tap(0.6);
                         shopClock = 0;
@@ -442,7 +430,7 @@ export function createUI({ renderer, home, places }) {
         if ((shopClock -= dt) <= 0) {
             shopClock = 0.1;
             const cursors = s.buildings.starCursor || 0, click = E.getClickValue();
-            put(tallyR, `+${formatRate(pps)} per second`);
+            put(tallyR, `+${formatRate(E.getIdleIncome())} per second`);           /* buildings, and star cursors tapping */
             put(tallyC, `tap +${formatNumber(click)}${cursors ? ` · ${cursors} cursor${cursors > 1 ? 's' : ''} tapping` : ''}`);
             if (tab === 'brew') updateBrew(pps);
             else if (tab === 'up') updateUp();

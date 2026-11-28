@@ -1,6 +1,6 @@
 {
   "name": "nebula-brewery",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "A space idle clicker. Click a star, build a brewery, explore the universe, accidentally learn astrophysics.",
   "private": true,
   "type": "module",

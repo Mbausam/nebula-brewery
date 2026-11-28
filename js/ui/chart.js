@@ -15,6 +15,7 @@ import { formatNumber } from '../format.js';
 import { getZone, getZonesSorted } from '../data/zones.js';
 import { SPACECRAFT } from '../data/spacecraft.js';
 import { ZONE_DISPATCHES } from '../data/news.js';
+import { describe } from '../effects.js';
 import { PLACES, decades, RULER } from '../scenes/places.js';
 import * as audio from '../audio.js';
 import { UI_ICONS } from './icons.js';
@@ -47,6 +48,9 @@ function requirement(zone) {
     if (prev && !state.zones[prev.id]?.visited) return `Go to ${prev.name} first.`;
     return 'Keep brewing. The route opens when the operation is big enough to supply it.';
 }
+
+/** What an ingredient does, in words written from what the engine applies. The Void keeps its own. */
+const says = (ingredient, known) => (known && ingredient.revealed) || describe('ingredient', ingredient) || ingredient.description;
 
 export function createChart({ app, renderer, home, places, sheets, toast, news, layout }) {
     let open = false, selected = null, away = null, cards = {};
@@ -140,7 +144,7 @@ export function createChart({ app, renderer, home, places, sheets, toast, news, 
         const head = `<div class="caps">${p.far}${p.light ? ' · ' + p.light : ''}</div><h3>${z.name}</h3>`;
         if (st === 'locked') card.innerHTML = `<div class="card-text">${head}<p>${requirement(z)}</p></div>`;
         else if (st === 'ready') card.innerHTML = `<div class="card-text">${head}<p>Nobody from the brewery has been here yet. Whatever is there, you get to bring some of it home.</p></div><button type="button" class="btn go" data-go>Set a course</button>`;
-        else card.innerHTML = `<div class="card-text">${head}<p>${z.discoveryText}</p><p class="won"><b>${z.ingredient.name}</b> · ${z.ingredient.revealed || z.ingredient.description}</p></div><button type="button" class="btn" data-go>Go back there</button>`;
+        else card.innerHTML = `<div class="card-text">${head}<p>${z.discoveryText}</p><p class="won"><b>${z.ingredient.name}</b> · ${says(z.ingredient, true)}</p></div><button type="button" class="btn" data-go>Go back there</button>`;
         const go = card.querySelector('[data-go]');
         if (go) go.addEventListener('click', () => travel(z.id));
     }
@@ -200,7 +204,7 @@ export function createChart({ app, renderer, home, places, sheets, toast, news, 
         A.far.textContent = `${p.far}${p.light ? ' · ' + p.light : ''}`;
         A.name.textContent = zone.name;
         A.facts.innerHTML = zone.realFacts.map((f, i) => `<div class="fact"><span class="caps">True · ${i + 1} of ${zone.realFacts.length}</span><p>${f.text}</p></div>`).join('');
-        A.won.innerHTML = `<span class="caps">${first ? 'Brought home' : 'On the shelf'}</span><b>${zone.ingredient.name}</b><span>${(!first && zone.ingredient.revealed) || zone.ingredient.description}</span>`;
+        A.won.innerHTML = `<span class="caps">${first ? 'Brought home' : 'On the shelf'}</span><b>${zone.ingredient.name}</b><span>${says(zone.ingredient, !first)}</span>`;
         const facts = [...A.facts.children];
         if (!first) {
             A.story.textContent = zone.discoveryText;
@@ -258,7 +262,7 @@ export function createChart({ app, renderer, home, places, sheets, toast, news, 
             layout();
             refresh();
             const z = getZone(was);
-            if (z) toast('Back at the bar', z.ingredient.name, z.ingredient.revealed || z.ingredient.description);
+            if (z) toast('Back at the bar', z.ingredient.name, says(z.ingredient, true));
             if (z && z.secret && wasFirst) news(VOID_LINE);
         });
     }

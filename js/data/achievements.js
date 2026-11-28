@@ -136,7 +136,7 @@ export const ACHIEVEMENTS = [
     },
     {
         id: 'exp_sevenWonders', name: 'Seven Wonders', category: 'exploration',
-        condition: (s) => ['b', 'c', 'd', 'e', 'f', 'g', 'h'].every((p) => s.zones['trappist1' + p]?.unlocked), bonus: { type: 'allProduction', value: 0.75 },
+        condition: (s) => ['b', 'c', 'd', 'e', 'f', 'g', 'h'].every((p) => s.zones['trappist1' + p]?.visited), bonus: { type: 'allProduction', value: 0.75 },
         flavorText: "Seven worlds. Three habitable. One brewery. The ratios are improving."
     },
     {
@@ -146,7 +146,7 @@ export const ACHIEVEMENTS = [
     },
     {
         id: 'exp_galacticAmbassador', name: 'Galactic Ambassador', category: 'exploration',
-        condition: (s) => s.zones.andromeda?.visited, bonus: null,
+        condition: (s) => s.zones.andromeda?.visited, bonus: { type: 'tipIncome', value: 1.0 },
         flavorText: "2.537 million light-years. You got there. You introduced yourself. You left a menu."
     },
     {
@@ -195,12 +195,12 @@ export const ACHIEVEMENTS = [
     // --- Hidden/Secret Achievements (GDD 7.5) ---
     {
         id: 'secret_nightOwl', name: 'Night Owl', category: 'secret', hidden: true,
-        condition: (s) => s.totalPlaytime >= 21600, bonus: { type: 'overnightProduction', value: 0.05 },
+        condition: (s) => s.secretFlags.openSixHours, bonus: { type: 'overnightProduction', value: 0.05 },
         flavorText: "Six consecutive hours. The night is yours. The stars are awake too."
     },
     {
         id: 'secret_waitingUniverse', name: 'Waiting on the Universe', category: 'secret', hidden: true,
-        condition: (s) => s.secretFlags.idleFor8Hours, bonus: null,
+        condition: (s) => s.secretFlags.idleFor8Hours, bonus: { type: 'offlineCap', value: 12 },
         flavorText: "Patience Unlocked. The universe rewards those who wait."
     },
     {

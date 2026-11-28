@@ -17,7 +17,7 @@ const DAILY_BACKUPS = 3;
  * The shape of a save. Saves written before this stamp existed count as version 1.
  * Raise it whenever a release changes what a save means, and add the migration below.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /**
  * Each entry brings a save up to the version it is filed under, from the version before.
@@ -39,6 +39,14 @@ const MIGRATIONS = {
             if (!s.keepsakes) s.keepsakes = {};
             s.keepsakes.memoryBeforeAudit = s.cosmicMemory;
             s.cosmicMemory = bangs;
+        }
+    },
+    /* 4 (v2.1.0): the Messenger's gift used to be stored as a standing effect that nothing applied.
+       It is now what the Expansion document says it is: a little extra the next time you are away. */
+    4(s) {
+        if (Array.isArray(s.patronBuffs) && s.patronBuffs.some((b) => b && b.type === 'offlineMultiplier')) {
+            s.patronBuffs = s.patronBuffs.filter((b) => !b || b.type !== 'offlineMultiplier');
+            s.nextAway = Math.max(s.nextAway || 0, 0.05);
         }
     },
 };

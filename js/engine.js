@@ -11,7 +11,7 @@ import { ZONES, getZone } from './data/zones.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
 import { MILESTONE_NEWS } from './data/news.js';
 import { getUnlockedPatrons, getPatron } from './data/patrons.js';
-import { collect, productionFactor, CURSOR_TAPS, MEMORY_BONUS } from './effects.js';
+import { collect, productionFactor, CURSOR_TAPS, MEMORY_BONUS, NOT_YET } from './effects.js';
 
 /**
  * The engine's clock. Nothing below reads Date.now() or Math.random() for itself: the browser loop
@@ -26,6 +26,10 @@ export const AWAY_MIN = 60;             // shorter absences earn nothing extra
 export const AWAY_CAP = 8 * 60 * 60;    // at most eight hours of an absence count
 export const AWAY_RATE = 0.5;           // and they count at half speed
 
+export const OPEN_FOR_NIGHT_OWL = 6 * 60 * 60;      // seconds the game must stay open in one go
+
+let openSince = null;                               // when the current unbroken stretch at the bar began
+let openFor = null;                                 // and for which game (loading another starts the count again)
 let lastTick = Date.now();
 let tickInterval = null;
 let uiCallback = null;
@@ -49,8 +53,16 @@ export function tick(dt, now = Date.now(), rng = Math.random) {
     // Accumulate playtime
     state.totalPlaytime += dt;
 
+    // "Night Owl": the game open for six hours in one go
+    if (openFor !== state) { openFor = state; openSince = null; }
+    if (openSince === null || now < openSince) openSince = now - dt * 1000;
+    if (now - openSince >= OPEN_FOR_NIGHT_OWL * 1000) {
+        if (!state.secretFlags) state.secretFlags = {};
+        state.secretFlags.openSixHours = true;
+    }
+
     // Add production from buildings, and the taps of the Star Cursors
-    const earned = (calculateProductionPerSecond() + getCursorIncome()) * dt;
+    const earned = getIdleIncome() * dt;
     if (earned > 0) {
         state.stardust += earned;
         state.totalEarned += earned;
@@ -66,8 +78,9 @@ export function tick(dt, now = Date.now(), rng = Math.random) {
 
 /**
  * Time that passed with nobody at the bar: the tab was closed, or the machine slept.
- * Buildings work at half speed, for at most eight hours of it, and whatever was due in that
- * time happens when it was due. Adds what was earned and returns it.
+ * Everything that earns on its own works at half speed, for at most eight hours of it (twelve,
+ * with the right ingredient or achievement), and whatever was due in that time happens when it
+ * was due. Adds what was earned and returns it.
  */
 export function away(seconds, now = Date.now(), rng = Math.random) {
     clock.now = now;
@@ -78,12 +91,17 @@ export function away(seconds, now = Date.now(), rng = Math.random) {
         state.secretFlags.idleFor8Hours = true;         // "Waiting on the Universe"
     }
 
+    openSince = null;                                   // an absence ends the unbroken stretch
+    const m = collect(state);
+    const cap = Math.max(AWAY_CAP, m.awayCap * 3600);
+    const rate = AWAY_RATE * m.awayRate * (1 + (state.nextAway || 0));
+
     let t = now - seconds * 1000;                       // where we are in the absence
-    let left = seconds >= AWAY_MIN ? Math.min(seconds, AWAY_CAP) : 0;      // seconds that still count
+    let left = seconds >= AWAY_MIN ? Math.min(seconds, cap) : 0;       // seconds that still count
     let earned = 0;
     const work = (until) => {
         const span = Math.min(Math.max((until - t) / 1000, 0), left);
-        earned += span * calculateProductionPerSecond() * AWAY_RATE;
+        earned += span * getIdleIncome() * rate;
         left -= span;
         t = Math.max(t, until);
     };
@@ -101,6 +119,7 @@ export function away(seconds, now = Date.now(), rng = Math.random) {
     if (earned > 0) {
         state.stardust += earned;
         state.totalEarned += earned;
+        state.nextAway = 0;                             // a patron's gift for "the next time you are away" is spent
     }
     return earned;
 }
@@ -187,14 +206,25 @@ export function getCursorRate() {
     return CURSOR_TAPS * collect(state).cursors;
 }
 
-/**
- * Stardust per second from Star Cursors tapping on their own. It is not part of
- * calculateProductionPerSecond(), and the tally on screen does not show it yet.
- */
+/** Stardust per second from Star Cursors tapping on their own (on top of calculateProductionPerSecond()). */
 export function getCursorIncome() {
     const cursorCount = state.buildings.starCursor || 0;
     if (cursorCount <= 0) return 0;
     return getClickValue() * cursorCount * getCursorRate();
+}
+
+/**
+ * Everything earned in a second without the player: buildings, and Star Cursors tapping.
+ * This is the figure on the tally, and what time away is paid from.
+ */
+export function getIdleIncome() {
+    return calculateProductionPerSecond() + getCursorIncome();
+}
+
+/** How many hours of an absence count, and at what share of the usual income. */
+export function getAwayTerms() {
+    const m = collect(state);
+    return { hours: Math.max(AWAY_CAP, m.awayCap * 3600) / 3600, rate: AWAY_RATE * m.awayRate * (1 + (state.nextAway || 0)) };
 }
 
 /** What Cosmic Memory multiplies production and taps by. */
@@ -325,10 +355,24 @@ export function canAffordUpgrade(upgradeId) {
     return state.stardust >= cost;
 }
 
+/**
+ * Whether an upgrade is something the shop sells at all. One whose effect nothing applies yet
+ * (effects.js, NOT_YET) is kept off the shelf: the game does not sell what does nothing.
+ */
+export function isOnTheShelf(upgrade) {
+    return !(upgrade.effect && NOT_YET.includes('upgrade:' + upgrade.effect.type));
+}
+
+/** Every upgrade that can be bought in this version of the game. */
+export function getShelf() {
+    return getAllUpgrades().filter(isOnTheShelf);
+}
+
 export function isUpgradeUnlocked(upgradeId) {
     const upgrade = getUpgrade(upgradeId);
     if (!upgrade) return false;
     if (state.upgrades.includes(upgradeId)) return false;
+    if (!isOnTheShelf(upgrade)) return false;
 
     // Check unlock condition
     if (upgrade.unlockCondition && !upgrade.unlockCondition(state)) return false;
@@ -481,6 +525,8 @@ export function performPrestige() {
     const patronBuffs = state.patronBuffs ? [...state.patronBuffs] : [];
     const patronVisits = state.stats.patronVisits ? { ...state.stats.patronVisits } : {};
     const keepsakes = { ...(state.keepsakes || {}) };
+    const heard = { ...(state.heard || {}) };
+    const nextAway = state.nextAway || 0;
 
     // Reset buildings, upgrades, stardust, spacecraft, zones
     state.stardust = 0;
@@ -505,6 +551,8 @@ export function performPrestige() {
     state.newsHistory = newsHistory;
     state.patronBuffs = patronBuffs;
     state.keepsakes = keepsakes;
+    state.heard = heard;
+    state.nextAway = nextAway;
     state.activePatron = null;
     state.lastPatronVisit = clock.now;
     state.stats = { totalBuildingsPurchased: 0, zonesVisited: 0, factsRead: 0, patronVisits };
@@ -605,16 +653,29 @@ export function spawnPatron(id) {
     state.stats.patronVisits[id] = (state.stats.patronVisits[id] || 0) + 1;
 }
 
+/**
+ * What a patron leaves when they go, in stardust: so many minutes of everything the brewery
+ * earns on its own, so that a tip matters as much late in the game as early, and never more than
+ * the patron's own generosity. Ingredients and achievements that raise tips multiply it.
+ */
+export function getTip(patron) {
+    return Math.floor((patron.tipMinutes || 0) * 60 * getIdleIncome() * collect(state).tips);
+}
+
 export function departPatron(at = clock.now) {
     if (!state.activePatron) return;
     const patron = getPatron(state.activePatron.id);
     if (patron) {
         // Apply tip!
-        if (patron.tipType === 'stardust' && patron.tipMultiplier) {
-            const tipVal = getClickValue() * patron.tipMultiplier;
+        if (patron.tipType === 'stardust' && patron.tipMinutes) {
+            const tipVal = getTip(patron);
             state.stardust += tipVal;
             state.totalEarned += tipVal;
             pendingNews.push(`Patron '${patron.name}' has left the bar. Left a tip of ${tipVal.toLocaleString()} stardust.`);
+        } else if (patron.tipType === 'buff' && patron.buffData && patron.buffData.type === 'offlineMultiplier') {
+            // A gift for the next time the bar is left alone: spent by the next absence that pays
+            state.nextAway = Math.max(state.nextAway || 0, patron.buffData.value - 1);
+            pendingNews.push(`Patron '${patron.name}' left. The taps will run a little faster the next time you are away.`);
         } else if (patron.tipType === 'buff' && patron.buffData) {
             if (!state.patronBuffs) state.patronBuffs = [];
             // Cap at 5 permanent buffs per patron type to avoid infinite scaling
@@ -629,4 +690,36 @@ export function departPatron(at = clock.now) {
     }
     state.activePatron = null;
     state.lastPatronVisit = at;
+}
+
+/**
+ * What the patron at the bar says when spoken to. The first visit is their first-encounter line.
+ * After that they work through the lines whose condition holds, in the order written, each one
+ * once; when all of those have been said, one of them again. What has been said is remembered
+ * across Big Bangs, and a patron says the same thing for the whole of one visit.
+ * Returns { id, text }, or null if nobody is there.
+ */
+export function patronLine() {
+    const active = state.activePatron;
+    const patron = active && getPatron(active.id);
+    if (!patron) return null;
+    active.dialogueTriggered = true;
+    if (active.line) {
+        const again = active.line === 'first' ? { id: 'first', text: patron.firstEncounter } : patron.dialogue.find((d) => d.id === active.line);
+        if (again) return { id: active.line, text: again.text };
+    }
+    let pick = { id: 'first', text: patron.firstEncounter };
+    if ((state.stats.patronVisits?.[active.id] || 0) > 1) {
+        const can = patron.dialogue.filter((d) => { try { return d.cond(state); } catch (e) { return false; } });
+        if (!state.heard) state.heard = {};
+        const heard = state.heard[active.id] || (state.heard[active.id] = []);
+        const fresh = can.find((d) => !heard.includes(d.id));
+        const line = fresh || can[Math.floor(clock.rng() * can.length)];
+        if (line) {
+            if (fresh) heard.push(line.id);
+            pick = { id: line.id, text: line.text };
+        }
+    }
+    active.line = pick.id;
+    return pick;
 }

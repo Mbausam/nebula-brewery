@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../js/state.js';
 import * as E from '../js/engine.js';
+import { getAllUpgrades } from '../js/data/upgrades.js';
+import { SPACECRAFT } from '../js/data/spacecraft.js';
 import { fresh, T0 } from './helpers.js';
 
 const never = () => 0.999999, always = () => 0;        /* the dice: no patron comes; a patron comes at once */
@@ -24,10 +26,10 @@ test('a tick pays for buildings and for star cursors tapping', () => {
 });
 
 test('ten short ticks earn what one long tick earns', () => {
-    const a = fresh(); a.buildings.observatory = 10;
+    const a = fresh(); a.buildings.nebulaFarm = 10;      // a building whose first achievement pays nothing
     E.tick(1, T0 + 1000, never);
     const one = a.stardust;
-    const b = fresh(); b.buildings.observatory = 10;
+    const b = fresh(); b.buildings.nebulaFarm = 10;
     for (let i = 1; i <= 10; i++) E.tick(0.1, T0 + i * 100, never);
     close(b.stardust, one);
 });
@@ -53,11 +55,11 @@ test('a patron comes after the gap, stays three minutes, tips and leaves', () =>
     const arrived = s.activePatron.arrivalTime;
     E.tick(1, arrived + E.PATRON_STAY - 1000, never);
     assert.ok(s.activePatron, 'still at the bar a second before time');
-    const before = s.stardust, second = E.calculateProductionPerSecond(), tapWorth = E.getClickValue();
+    const before = s.stardust, second = E.getIdleIncome();
     E.tick(1, arrived + E.PATRON_STAY + 1000, never);
     assert.equal(s.activePatron, null);
     assert.equal(s.lastPatronVisit, arrived + E.PATRON_STAY + 1000);
-    close(s.stardust - before, second + 1000 * tapWorth, 'a second of brewing, and a tip worth 1000 taps:');
+    close(s.stardust - before, second + Math.floor(0.5 * 60 * second), 'a second of brewing, and a tip of half a minute of it:');
     assert.ok(E.popPendingNews().some((line) => line.includes('Castor & Pollux')), 'the ticker hears about it');
     E.tick(1, arrived + E.PATRON_STAY + 2000, always);
     assert.equal(s.activePatron, null, 'the next patron keeps the five minute gap');
@@ -93,9 +95,43 @@ test('time away pays half, for at most eight hours, and nothing for less than a 
     assert.equal(s.stardust, 0);
 });
 
-test('time away does not count star cursors yet (the tally on screen does not either)', () => {
-    const s = fresh(); s.buildings.starCursor = 100;
-    assert.equal(E.away(3600, T0 + 3600000, never), Math.floor(3600 * E.calculateProductionPerSecond() * 0.5));
+test('time away is paid from everything that earns on its own, star cursors included', () => {
+    const s = fresh(); s.buildings.starCursor = 100;                 // 10 a second as buildings, 10 a second in taps
+    close(E.getIdleIncome(), 20);
+    assert.equal(E.away(3600, T0 + 3600000, never), 3600 * 20 * 0.5);
+});
+
+test('with Ancient Ice Core, twelve hours of an absence count', () => {
+    const s = fresh(); s.buildings.observatory = 1000;
+    s.zones.trappist1f = { unlocked: true, visited: true, factsRead: [] };
+    assert.equal(E.away(20 * 3600, T0 + 20 * 3600000, never), 12 * 3600 * 100 * 0.5);
+});
+
+test('the gift the Messenger leaves speeds up the next absence, once', () => {
+    const s = fresh(); s.buildings.observatory = 1000;
+    s.activePatron = { id: 'messenger', arrivalTime: T0, dialogueTriggered: false };
+    E.tick(1, T0 + E.PATRON_STAY + 1000, never);
+    close(s.nextAway, 0.05);
+    assert.deepEqual(s.patronBuffs, [], 'it is not a standing effect');
+    const start = T0 + E.PATRON_STAY + 1000, rate = E.getIdleIncome();
+    assert.equal(E.away(3600, start + 3600000, never), Math.floor(3600 * rate * 0.5 * 1.05));
+    assert.equal(s.nextAway, 0);
+    assert.equal(E.away(3600, start + 7200000, never), Math.floor(3600 * rate * 0.5));
+});
+
+test('"Night Owl" is six hours with the game open in one go', () => {
+    let s = fresh(); s.buildings.nebulaFarm = 1;
+    for (let t = 600; t <= 5 * 3600; t += 600) E.tick(60, T0 + t * 1000, never);       // five hours, a tick every ten minutes
+    assert.equal(s.secretFlags.openSixHours, undefined);
+    E.away(3600, T0 + 6 * 3600000, never);              // an hour away breaks the stretch
+    for (let t = 6 * 3600 + 600; t <= 11 * 3600; t += 600) E.tick(60, T0 + t * 1000, never);
+    assert.equal(s.secretFlags.openSixHours, undefined, 'five hours, a break, five hours: not six in one go');
+    for (let t = 11 * 3600 + 600; t <= 12 * 3600 + 1200; t += 600) E.tick(60, T0 + t * 1000, never);
+    assert.equal(s.secretFlags.openSixHours, true);
+    assert.ok(s.achievements.includes('secret_nightOwl'));
+    s = fresh();
+    E.tick(60, T0 + 20 * 3600000, never);
+    assert.equal(s.secretFlags.openSixHours, undefined, 'another game starts its own count');
 });
 
 test('a patron who was at the bar leaves on time while you are away, and tips', () => {
@@ -105,7 +141,7 @@ test('a patron who was at the bar leaves on time while you are away, and tips', 
     assert.equal(s.activePatron, null);
     assert.equal(s.lastPatronVisit, T0 + E.PATRON_STAY, 'they left when their drink was finished, not when you came back');
     assert.equal(earned, 180000, 'the tip is not part of what the buildings earned');
-    close(s.stardust, 180000 + 1000 * E.getClickValue());
+    close(s.stardust, 180000 + 0.5 * 60 * 100, 'Castor & Pollux leave half a minute of income');
 });
 
 test('what a patron leaves behind counts from the moment they left', () => {
@@ -212,6 +248,55 @@ test('a ship opens its places, and a place counts once visited', () => {
     assert.equal(E.visitZone('mars'), false, 'no ship goes there yet');
 });
 
+test('a patron says each of their lines once, in order, then one of them again', () => {
+    const s = fresh();
+    E.tick(0, T0, always);                              // sets the dice the engine rolls
+    const visit = (n) => { s.activePatron = { id: 'comet', arrivalTime: T0, dialogueTriggered: false }; s.stats.patronVisits.comet = n; return E.patronLine(); };
+    assert.equal(visit(1).id, 'first', 'a first visit is the first-encounter line');
+    assert.equal(s.activePatron.dialogueTriggered, true);
+    assert.equal(visit(2).id, 'comet.1');
+    assert.equal(E.patronLine().id, 'comet.1', 'the same line for the whole of one visit');
+    assert.deepEqual([visit(3).id, visit(4).id, visit(5).id], ['comet.2', 'comet.3', 'comet.4']);
+    assert.equal(visit(6).id, 'comet.5', 'the line that waits for a fifth visit');
+    assert.deepEqual(s.heard.comet, ['comet.1', 'comet.2', 'comet.3', 'comet.4', 'comet.5']);
+    assert.ok(/^comet\.[1-5]$/.test(visit(7).id), 'with nothing new to say, one of them again');
+    s.totalEarned = E.getPrestigeThreshold();
+    E.performPrestige();
+    assert.deepEqual(s.heard.comet.length, 5, 'conversations are remembered across a Big Bang');
+    assert.equal(E.patronLine(), null, 'nobody at the bar, nothing said');
+});
+
+test('a patron only says what their condition allows', () => {
+    const s = fresh();
+    E.tick(0, T0, always);
+    s.activePatron = { id: 'cartographer', arrivalTime: T0, dialogueTriggered: false };
+    s.stats.patronVisits.cartographer = 2;
+    s.zones.mars = { unlocked: true, visited: true, factsRead: [] };
+    assert.equal(E.patronLine().id, 'cartographer.3', 'the line about Mars, the only one that applies');
+});
+
+test('the shop does not sell an upgrade that would do nothing', () => {
+    const s = fresh();
+    s.spacecraft = SPACECRAFT.map((c) => c.id);
+    s.stardust = 1e12;
+    for (const id of ['tech_ionThruster', 'tech_warpPrototype', 'tech_answerEngine']) {
+        assert.equal(E.isUpgradeUnlocked(id), false, id);
+        assert.equal(E.getShelf().some((u) => u.id === id), false, id);
+    }
+    assert.equal(E.isUpgradeUnlocked('tech_solarSail'), true);
+    assert.equal(E.getShelf().length, getAllUpgrades().length - 3);
+});
+
+test('"Seven Wonders" wants all seven worlds visited, not merely reachable', () => {
+    const s = fresh();
+    for (const p of 'bcdefgh') s.zones['trappist1' + p] = { unlocked: true, visited: p !== 'h', factsRead: [] };
+    E.tick(0.1, T0 + 100, never);
+    assert.ok(!s.achievements.includes('exp_sevenWonders'));
+    s.zones.trappist1h.visited = true;
+    E.tick(0.1, T0 + 200, never);
+    assert.ok(s.achievements.includes('exp_sevenWonders'));
+});
+
 test('the first tap makes the news once', () => {
     fresh();
     E.popPendingNews();                                 // whatever earlier tests left on the wire
@@ -227,7 +312,7 @@ test('the first tap makes the news once', () => {
 
 test('achievements are earned once, and the ones with a bonus pay it', () => {
     const s = fresh();
-    s.buildings.observatory = 100;                      // 10 a second
+    s.buildings.nebulaFarm = 10;                        // 30 a second
     const before = E.calculateProductionPerSecond();
     s.totalEarned = 1000;
     E.tick(0.1, T0 + 100, never);

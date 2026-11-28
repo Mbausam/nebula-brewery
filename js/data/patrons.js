@@ -21,7 +21,7 @@ export const PATRONS = [
             { id: 'cartographer.7', cond: s => s.stats.patronVisits?.cartographer >= 5, text: "I've been mapping since before your star formed. I've seen three civilizations reach the Oort Cloud and turn back. You're the first who kept going." }
         ],
         tipType: 'stardust',
-        tipMultiplier: 5000 // Huge stardust tip equivalent to 5000x click value
+        tipMinutes: 1          // minutes of everything the brewery earns on its own
     },
     {
         id: 'comet',
@@ -38,7 +38,7 @@ export const PATRONS = [
             { id: 'comet.5', cond: s => s.stats.patronVisits?.comet >= 5, text: "Every orbit, I carry something I picked up last time. A molecule. A memory. This time I'm carrying something from here. From now." }
         ],
         tipType: 'stardust',
-        tipMultiplier: 15000
+        tipMinutes: 1.5          // minutes of everything the brewery earns on its own
     },
     {
         id: 'darkMatter',
@@ -68,7 +68,7 @@ export const PATRONS = [
             { id: 'margaret.3', cond: s => s.zones.oortCloud?.visited, text: "Voyager will reach the Oort Cloud in about 300 years. I won't be here. But I helped send it. That's enough. That's everything, actually." }
         ],
         tipType: 'stardust',
-        tipMultiplier: 25000 // Massive tip, "left a note that was the basis of an upgrade"
+        tipMinutes: 2          // minutes of everything the brewery earns on its own
     },
     {
         id: 'roguePlanet',
@@ -83,7 +83,7 @@ export const PATRONS = [
             { id: 'roguePlanet.3', cond: s => s.stats.patronVisits?.roguePlanet >= 3, text: "When I drift past your star - maybe in 40,000 years - will this still be here? Not you. Not these buildings. The warmth. Will there still be warmth here?" }
         ],
         tipType: 'stardust',
-        tipMultiplier: 50000 // "Tips generously. I have been accumulating things for a very long time"
+        tipMinutes: 2.5          // minutes of everything the brewery earns on its own
     },
     {
         id: 'binaryStars',
@@ -98,7 +98,7 @@ export const PATRONS = [
             { id: 'binaryStars.3', cond: s => (s.buildings.dysonSwarm || 0) >= 1, text: "P: A Dyson Swarm. Around a star.\\\nC: Not us.\\\nP: Confirmed not us.\\\nC: Would you want one?\\\nP: I think I'd want it if you wanted it." }
         ],
         tipType: 'stardust',
-        tipMultiplier: 1000 // "double tips by accident" - let's say normal tip but they visit often
+        tipMinutes: 0.5          // minutes of everything the brewery earns on its own
     },
     {
         id: 'messenger',
@@ -128,7 +128,7 @@ export const PATRONS = [
             { id: 'nova.3', cond: s => true, text: "This is a strange and lovely thing you've built. I've seen civilizations. Not many of them built bars. The ones that did tended to last longer." }
         ],
         tipType: 'stardust',
-        tipMultiplier: 30000 // "Heavy elements"
+        tipMinutes: 2          // minutes of everything the brewery earns on its own
     },
     {
         id: 'student',
@@ -143,7 +143,7 @@ export const PATRONS = [
             { id: 'student.3', cond: s => s.zones.proximaCentauri?.visited, text: "You reached another star. When you showed me the zone, I felt it. The 4.24 light-year thing. The scale. I felt it here." }
         ],
         tipType: 'stardust',
-        tipMultiplier: 100 // Tips in enthusiasm. Not a lot of money, but great vibes.
+        tipMinutes: 0.25          // minutes of everything the brewery earns on its own
     },
     {
         id: 'signal',

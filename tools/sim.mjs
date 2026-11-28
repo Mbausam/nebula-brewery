@@ -122,7 +122,7 @@ export function simulate(player, { hours = 12, seed = 1, start = Date.UTC(2026, 
             if (st.spacecraft.length >= SPACECRAFT.length) mark('all ships');
             if (st.zones.universeEdge?.visited) mark('Edge');
             if (E.canPrestige()) mark('Big Bang');
-            if (UPGRADES.every((u) => st.upgrades.includes(u.id))) mark('every upgrade');
+            if (E.getShelf().every((u) => st.upgrades.includes(u.id))) mark('every upgrade');      /* every one the shop sells */
             /* how long the player went without anything new: a kind of building, an upgrade, a ship, a place */
             const count = Object.values(st.buildings).filter((n) => n > 0).length + st.upgrades.length + st.spacecraft.length + Object.values(st.zones).filter((z) => z.visited).length;
             if (count > things) { things = count; if (!('Big Bang' in marks)) longestWait = Math.max(longestWait, played - lastNew); lastNew = played; }

@@ -40,7 +40,7 @@ export function maxed(now = T0) {
     s.totalPlaytime = 1e8;
     s.cosmicMemory = s.prestigeCount = 100;
     s.achievements = ACHIEVEMENTS.map((a) => a.id);
-    s.secretFlags = { voidFound: true, idleFor8Hours: true, allUpgradesOneRun: true, rapidClicker: true };
+    s.secretFlags = { voidFound: true, idleFor8Hours: true, openSixHours: true, allUpgradesOneRun: true, rapidClicker: true };
     for (const p of PATRONS) s.stats.patronVisits[p.id] = 99;
     return s;
 }

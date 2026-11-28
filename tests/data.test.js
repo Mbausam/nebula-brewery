@@ -92,12 +92,7 @@ test('every effect is one the engine knows', () => {
 /* Effects that are written in the data and shown to the player but applied by nothing. Giving one
    a meaning in js/effects.js takes it off this list; nothing may be added to it. */
 test('the promises not kept yet are these, and the list only gets shorter', () => {
-    assert.deepEqual(sorted(NOT_YET), sorted([
-        'upgrade:explorationSpeed', 'upgrade:unlockZones', 'upgrade:revealUpgrade',
-        'ingredient:tipIncome', 'ingredient:offlineCap',
-        'achievement:buildingProduction', 'achievement:overnightProduction',
-        'gift:offlineMultiplier',
-    ]));
+    assert.deepEqual(sorted(NOT_YET), sorted(['upgrade:explorationSpeed', 'upgrade:unlockZones', 'upgrade:revealUpgrade']));
 });
 
 test('nothing has a key the game does not read (a misspelt key would silently do nothing)', () => {
@@ -109,7 +104,7 @@ test('nothing has a key the game does not read (a misspelt key would silently do
     onlyKeys('zone', ZONES, ['id', 'name', 'order', 'unlockCondition', 'discoveryText', 'realFacts', 'ingredient', 'upgradeUnlock', 'secret']);
     onlyKeys('ingredient', ZONES.map((z) => ({ id: z.id, ...z.ingredient })), ['id', 'name', 'effect', 'value', 'description', 'revealed']);
     onlyKeys('achievement', ACHIEVEMENTS, ['id', 'name', 'category', 'condition', 'bonus', 'flavorText', 'hidden']);
-    onlyKeys('patron', PATRONS, ['id', 'name', 'description', 'drink', 'unlockCondition', 'firstEncounter', 'dialogue', 'tipType', 'tipMultiplier', 'buffData']);
+    onlyKeys('patron', PATRONS, ['id', 'name', 'description', 'drink', 'unlockCondition', 'firstEncounter', 'dialogue', 'tipType', 'tipMinutes', 'buffData']);
     onlyKeys('patron line', PATRONS.flatMap((p) => p.dialogue), ['id', 'cond', 'text']);
     onlyKeys('milestone headline', MILESTONE_NEWS, ['trigger', 'text', 'oneTime']);
 });

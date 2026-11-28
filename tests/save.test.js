@@ -33,7 +33,7 @@ function open(name, now = T0) {
 }
 
 test('the format version only goes up', () => {
-    assert.equal(save.SAVE_VERSION, 3, 'changed the version? Add a migration, a fixture and its expectations here.');
+    assert.equal(save.SAVE_VERSION, 4, 'changed the version? Add a migration, a fixture and its expectations here.');
 });
 
 test('a save from the first minutes of v1.0 loads as it was', () => {
@@ -66,6 +66,18 @@ test('a v1.0 save that waited before its Big Bang is audited to one Cosmic Memor
     const backup = stored(store, BACKUPS).migration;
     assert.equal(backup.version, 1);
     assert.equal(JSON.parse(backup.raw).cosmicMemory, 28812, 'the save as it was before the update is kept');
+    assert.deepEqual(loaded.patronBuffs, [], "the Messenger's gifts that never did anything are taken off the books");
+    assert.equal(loaded.nextAway, 0.05, 'and one is honoured: a little extra for the next absence');
+});
+
+test('a v2.0.1 save keeps its keepsake and its conversations start empty', () => {
+    const { loaded, report } = open('v2.0.1-safety-net');
+    assert.equal(report.migratedFrom, 3);
+    assert.equal(loaded.keepsakes.memoryBeforeAudit, 28812);
+    assert.deepEqual(loaded.heard, {});
+    assert.deepEqual(loaded.patronBuffs, [{ type: 'globalProduction', value: 0.05, sourceId: 'darkMatter' }]);
+    assert.equal(loaded.nextAway, 0.05);
+    assert.equal(loaded.activePatron.id, 'student');
 });
 
 test('a v2.0.0 save loads unchanged', () => {
@@ -78,7 +90,7 @@ test('a v2.0.0 save loads unchanged', () => {
 });
 
 test('every fixture can be loaded, saved and loaded again without changing', () => {
-    for (const name of ['v1.0-first-minutes', 'v1.0-midgame', 'v1.0-waited-before-the-big-bang', 'v2.0.0-third-universe']) {
+    for (const name of ['v1.0-first-minutes', 'v1.0-midgame', 'v1.0-waited-before-the-big-bang', 'v2.0.0-third-universe', 'v2.0.1-safety-net']) {
         const { store, loaded } = open(name);
         assert.ok(save.saveGame(), name);
         assert.equal(stored(store).version, save.SAVE_VERSION, name);

@@ -35,6 +35,9 @@ export const CURSOR_TAPS = 0.1;         // taps a second from one Star Cursor, b
  *   tap       { factor }             multiplies what a tap is worth
  *   cursors   { factor }             multiplies how fast Star Cursors tap
  *   upgradeCost, shipCost { factor } multiply those prices
+ *   tips      { factor }             multiplies what patrons leave
+ *   awayRate  { factor }             multiplies what is earned while nobody is at the bar
+ *   awayCap   { hours }              how many hours of an absence count (the longest on offer wins)
  *   opens     { what }               changes no number: it opens something (see the data that asks for it)
  */
 const MEANING = {
@@ -50,13 +53,20 @@ const MEANING = {
     'ingredient:clickValue': (e) => ({ kind: 'tap', factor: e.value }),
     'ingredient:upgradeCost': (e) => ({ kind: 'upgradeCost', factor: e.value }),
     'ingredient:spacecraftDiscount': (e) => ({ kind: 'shipCost', factor: e.value }),
+    'ingredient:tipIncome': (e) => ({ kind: 'tips', factor: e.value }),
+    'ingredient:offlineCap': (e) => ({ kind: 'awayCap', hours: e.value }),
     'ingredient:none': () => null,
 
     'achievement:allProduction': (e) => ({ kind: 'multiply', factor: 1 + e.value }),
     'achievement:clickValue': (e) => ({ kind: 'tap', factor: 1 + e.value }),
+    'achievement:buildingProduction': (e) => ({ kind: 'building', building: e.buildingId, factor: 1 + e.value }),
+    'achievement:tipIncome': (e) => ({ kind: 'tips', factor: 1 + e.value }),
+    'achievement:offlineCap': (e) => ({ kind: 'awayCap', hours: e.value }),
+    'achievement:overnightProduction': (e) => ({ kind: 'awayRate', factor: 1 + e.value }),
 
     'gift:globalProduction': (e) => ({ kind: 'multiply', factor: 1 + e.value }),
     'gift:clickValue': (e) => ({ kind: 'tap', factor: 1 + e.value }),
+    'gift:offlineMultiplier': () => null,          // not a standing effect: it is spent on the next absence (engine.js, departPatron)
 };
 
 /**
@@ -65,9 +75,6 @@ const MEANING = {
  */
 export const NOT_YET = [
     'upgrade:explorationSpeed', 'upgrade:unlockZones', 'upgrade:revealUpgrade',
-    'ingredient:tipIncome', 'ingredient:offlineCap',
-    'achievement:buildingProduction', 'achievement:overnightProduction',
-    'gift:offlineMultiplier',
 ];
 
 /** every effect name the game understands, working or not (tests/data.test.js holds the data to this) */
@@ -83,15 +90,16 @@ export function meaning(where, effect) {
 /**
  * Everything that is in force right now, added up.
  * Returns { buildings: { id: factor }, shares: { upgrades, technology, places }, boost, multiply,
- *           tapBase, tap, cursors, upgradeCost, shipCost }.
+ *           tapBase, tap, cursors, upgradeCost, shipCost, tips, awayRate, awayCap }.
  */
 export function collect(state) {
-    const m = { buildings: {}, shares: { upgrades: 0, technology: 0, places: 0 }, boost: 1, multiply: 1, tapBase: 1, tap: 1, cursors: 1, upgradeCost: 1, shipCost: 1 };
+    const m = { buildings: {}, shares: { upgrades: 0, technology: 0, places: 0 }, boost: 1, multiply: 1, tapBase: 1, tap: 1, cursors: 1, upgradeCost: 1, shipCost: 1, tips: 1, awayRate: 1, awayCap: 0 };
     const count = (r) => {
         if (!r) return;
         if (r.kind === 'share') m.shares[r.group] += r.amount;
+        else if (r.kind === 'awayCap') m.awayCap = Math.max(m.awayCap, r.hours);
         else if (r.kind === 'building') m.buildings[r.building] = (m.buildings[r.building] || 1) * r.factor;
-        else if (r.kind in m) m[r.kind] *= r.factor;       // multiply, boost, tap, cursors, upgradeCost, shipCost
+        else if (r.kind in m) m[r.kind] *= r.factor;       // multiply, boost, tap, cursors, upgradeCost, shipCost, tips, awayRate
     };
     const owned = new Set(state.upgrades);
 
@@ -129,12 +137,15 @@ export function describe(where, effect) {
     switch (r.kind) {
         case 'share': return `All production ${percent(r.amount)}`;
         case 'multiply': return `All production ${percent(r.factor - 1)}`;
-        case 'building': return `${getBuilding(r.building)?.name || 'Building'} output ${times(r.factor)}`;
+        case 'building': return `${getBuilding(r.building)?.name || 'Building'} output ${r.factor >= 2 ? times(r.factor) : percent(r.factor - 1)}`;
         case 'boost': return `Everything brought home from a place counts ${times(r.factor)}`;
         case 'tap': return `Each tap ${r.factor >= 2 ? times(r.factor) : percent(r.factor - 1)}`;
         case 'cursors': return `Star cursors tap ${times(r.factor)} as fast`;
         case 'upgradeCost': return `Upgrades cost ${percent(r.factor - 1)}`;
         case 'shipCost': return `Ships cost ${percent(r.factor - 1)}`;
+        case 'tips': return `Patrons tip ${percent(r.factor - 1)}`;
+        case 'awayRate': return `Time away pays ${percent(r.factor - 1)}`;
+        case 'awayCap': return `Up to ${r.hours} hours away count`;
         case 'opens': return `Opens ${r.what}`;
         default: return '';
     }

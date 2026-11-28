@@ -62,6 +62,8 @@ export function createInitialState(now = Date.now()) {
 
     secretFlags: {},
     keepsakes: {},          // Things kept for their own sake; they survive every Big Bang
+    heard: {},              // { patronId: [ids of the lines they have said] }; conversations survive every Big Bang
+    nextAway: 0,            // A patron's gift waiting to be spent: +5% on the next absence is 0.05
 
     newsHistory: [],        // IDs of one-time news already shown
     tickerQueue: [],        // Current ticker headline queue

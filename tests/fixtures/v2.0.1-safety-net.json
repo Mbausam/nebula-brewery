@@ -1,0 +1,113 @@
+{
+  "stardust": 15400,
+  "totalEarned": 61000,
+  "totalClicks": 420,
+  "clickValue": 1,
+  "buildings": {
+    "starCursor": 16,
+    "observatory": 26,
+    "cosmicDistillery": 8,
+    "nebulaFarm": 4,
+    "pulsarEngine": 1,
+    "blackHoleTap": 0,
+    "wormholePipeline": 0,
+    "dysonSwarm": 0,
+    "galacticBrewery": 0,
+    "darkMatterSiphon": 0,
+    "multiverseTap": 0
+  },
+  "upgrades": [
+    "click_betterTelescopes",
+    "click_reinforcedTap",
+    "bldg_observatory_1",
+    "bldg_observatory_2",
+    "global_stellarSynergy"
+  ],
+  "spacecraft": [
+    "starHopper"
+  ],
+  "zones": {
+    "earthOrbit": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "moon": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    }
+  },
+  "achievements": [
+    "click_firstContact",
+    "click_tapper",
+    "prod_firstLight",
+    "prod_warmingUp",
+    "bldg_stargazer",
+    "exp_oneSmallSip",
+    "exp_footprints"
+  ],
+  "cosmicMemory": 1,
+  "prestigeCount": 1,
+  "totalPlaytime": 12600,
+  "sessionStart": 1795975200000,
+  "settings": {
+    "sound": true,
+    "music": false,
+    "animations": true,
+    "notifications": true
+  },
+  "lastSaved": 1795980600000,
+  "secretFlags": {},
+  "keepsakes": {
+    "memoryBeforeAudit": 28812
+  },
+  "newsHistory": [
+    "firstClick",
+    "stardust10",
+    "firstObservatory",
+    "stardust100",
+    "firstDistillery",
+    "stardust1000",
+    "firstNebulaFarm",
+    "stardust10000",
+    "tenOfAny",
+    "firstSpacecraft",
+    "moonZone",
+    "firstPrestige"
+  ],
+  "tickerQueue": [],
+  "stats": {
+    "totalBuildingsPurchased": 55,
+    "zonesVisited": 2,
+    "factsRead": 0,
+    "patronVisits": {
+      "student": 3,
+      "binaryStars": 1
+    }
+  },
+  "activePatron": {
+    "id": "student",
+    "arrivalTime": 1795980540000,
+    "dialogueTriggered": true
+  },
+  "lastPatronVisit": 1795980540000,
+  "patronBuffs": [
+    {
+      "type": "offlineMultiplier",
+      "value": 1.05,
+      "sourceId": "messenger"
+    },
+    {
+      "type": "globalProduction",
+      "value": 0.05,
+      "sourceId": "darkMatter"
+    },
+    {
+      "type": "offlineMultiplier",
+      "value": 1.05,
+      "sourceId": "messenger"
+    }
+  ],
+  "version": 3
+}

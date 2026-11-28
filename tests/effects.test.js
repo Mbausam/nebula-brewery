@@ -60,6 +60,31 @@ test('a building has its own multipliers, and they multiply', () => {
     s.buildings.observatory = 10;
     close(E.getBuildingOutputs().observatory, 1, 'and only that building');
     close(E.calculateProductionPerSecond(), 9601);
+    s.achievements = ['bldg_stargazer', 'bldg_obsNetwork'];                     // +1% and +5% to Observatories alone
+    close(E.getBuildingOutputs().observatory, 1.01 * 1.05);
+    close(E.getBuildingOutputs().dysonSwarm, 9600);
+});
+
+test('patrons tip more with the right ingredients, and the Ambassador is tipped double', () => {
+    const s = hundred();
+    assert.equal(collect(s).tips, 1);
+    s.zones = { moon: visited, saturn: visited };                               // tip income +10% and +25%
+    close(collect(s).tips, 1.1 * 1.25);
+    s.achievements = ['exp_galacticAmbassador'];                                // +100%
+    close(collect(s).tips, 1.1 * 1.25 * 2);
+    close(E.calculateProductionPerSecond(), 100, 'none of which changes production');
+});
+
+test('time away: eight hours count, twelve with Ancient Ice Core or Waiting on the Universe', () => {
+    const s = hundred();
+    assert.deepEqual(E.getAwayTerms(), { hours: 8, rate: 0.5 });
+    s.zones = { trappist1f: visited };
+    assert.equal(E.getAwayTerms().hours, 12);
+    s.zones = {};
+    s.achievements = ['secret_waitingUniverse'];
+    assert.equal(E.getAwayTerms().hours, 12);
+    s.achievements.push('secret_nightOwl');                                     // +5% while away
+    close(E.getAwayTerms().rate, 0.525);
 });
 
 test('a tap is worth the best tap upgrade owned, in whatever order they were bought', () => {
@@ -92,6 +117,10 @@ test('what a thing says it does is written from what it does', () => {
     assert.equal(describe('ingredient', { effect: 'upgradeCost', value: 0.97 }), 'Upgrades cost −3%');
     assert.equal(describe('achievement', { type: 'allProduction', value: 0.15 }), 'All production +15%');
     assert.equal(describe('ingredient', { effect: 'none', value: 1 }), '');
+    assert.equal(describe('ingredient', { effect: 'tipIncome', value: 1.25 }), 'Patrons tip +25%');
+    assert.equal(describe('ingredient', { effect: 'offlineCap', value: 12 }), 'Up to 12 hours away count');
+    assert.equal(describe('achievement', { type: 'overnightProduction', value: 0.05 }), 'Time away pays +5%');
+    assert.equal(describe('achievement', { type: 'buildingProduction', buildingId: 'observatory', value: 0.05 }), 'Observatory output +5%');
 });
 
 test('an effect that does nothing yet promises nothing', () => {
@@ -104,5 +133,5 @@ test('an effect that does nothing yet promises nothing', () => {
 });
 
 test('nothing in force on a new game', () => {
-    assert.deepEqual(collect(fresh()), { buildings: {}, shares: { upgrades: 0, technology: 0, places: 0 }, boost: 1, multiply: 1, tapBase: 1, tap: 1, cursors: 1, upgradeCost: 1, shipCost: 1 });
+    assert.deepEqual(collect(fresh()), { buildings: {}, shares: { upgrades: 0, technology: 0, places: 0 }, boost: 1, multiply: 1, tapBase: 1, tap: 1, cursors: 1, upgradeCost: 1, shipCost: 1, tips: 1, awayRate: 1, awayCap: 0 });
 });

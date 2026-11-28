@@ -1,0 +1,109 @@
+{
+  "stardust": 880000,
+  "totalEarned": 5200000,
+  "totalClicks": 1900,
+  "clickValue": 1,
+  "buildings": {
+    "starCursor": 31,
+    "observatory": 28,
+    "cosmicDistillery": 17,
+    "nebulaFarm": 12,
+    "pulsarEngine": 7,
+    "blackHoleTap": 3,
+    "wormholePipeline": 0,
+    "dysonSwarm": 0,
+    "galacticBrewery": 0,
+    "darkMatterSiphon": 0,
+    "multiverseTap": 0
+  },
+  "upgrades": [
+    "click_betterTelescopes",
+    "click_reinforcedTap",
+    "click_quantumFingers",
+    "bldg_observatory_1",
+    "bldg_observatory_2",
+    "global_stellarSynergy",
+    "global_cosmicResonance"
+  ],
+  "spacecraft": [
+    "starHopper",
+    "novaWing"
+  ],
+  "zones": {
+    "earthOrbit": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "moon": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "mars": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "asteroidBelt": {
+      "unlocked": true,
+      "visited": false,
+      "factsRead": []
+    }
+  },
+  "achievements": [
+    "click_firstContact",
+    "click_tapper",
+    "click_persistent",
+    "prod_firstLight",
+    "prod_warmingUp",
+    "prod_millionaire",
+    "prod_billionaire",
+    "bldg_stargazer",
+    "exp_oneSmallSip",
+    "exp_footprints",
+    "exp_martianBrewer",
+    "secret_botQuestion"
+  ],
+  "cosmicMemory": 2,
+  "prestigeCount": 2,
+  "totalPlaytime": 15200,
+  "sessionStart": 1795856400000,
+  "settings": {
+    "sound": true,
+    "music": true,
+    "animations": true,
+    "notifications": true
+  },
+  "lastSaved": 1795856400000,
+  "secretFlags": {
+    "rapidClicker": true
+  },
+  "newsHistory": [
+    "firstClick",
+    "stardust10",
+    "firstObservatory",
+    "firstPrestige"
+  ],
+  "tickerQueue": [],
+  "stats": {
+    "totalBuildingsPurchased": 0,
+    "zonesVisited": 0,
+    "factsRead": 0,
+    "patronVisits": {
+      "binaryStars": 4,
+      "student": 2,
+      "darkMatter": 1
+    }
+  },
+  "activePatron": null,
+  "lastPatronVisit": 1795856400000,
+  "patronBuffs": [
+    {
+      "type": "globalProduction",
+      "value": 0.05,
+      "sourceId": "darkMatter"
+    }
+  ],
+  "version": 2
+}

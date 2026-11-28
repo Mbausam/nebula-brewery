@@ -1,0 +1,130 @@
+{
+  "stardust": 2400000,
+  "totalEarned": 31000000,
+  "totalClicks": 5230,
+  "clickValue": 1,
+  "buildings": {
+    "starCursor": 40,
+    "observatory": 35,
+    "cosmicDistillery": 22,
+    "nebulaFarm": 18,
+    "pulsarEngine": 12,
+    "blackHoleTap": 8,
+    "wormholePipeline": 5,
+    "dysonSwarm": 2,
+    "galacticBrewery": 0,
+    "darkMatterSiphon": 0,
+    "multiverseTap": 0
+  },
+  "upgrades": [
+    "click_betterTelescopes",
+    "click_reinforcedTap",
+    "click_quantumFingers",
+    "click_stellarStrike",
+    "bldg_observatory_1",
+    "bldg_observatory_2",
+    "bldg_observatory_3",
+    "bldg_distillery_1",
+    "bldg_distillery_2",
+    "global_stellarSynergy",
+    "global_cosmicResonance",
+    "global_darkEnergyBoost",
+    "tech_ionThruster",
+    "tech_solarSail",
+    "tech_gravityAssist"
+  ],
+  "spacecraft": [
+    "starHopper",
+    "novaWing",
+    "voidGlider"
+  ],
+  "zones": {
+    "earthOrbit": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "moon": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "mars": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "asteroidBelt": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "jupiter": {
+      "unlocked": true,
+      "visited": true,
+      "factsRead": []
+    },
+    "saturn": {
+      "unlocked": true,
+      "visited": false,
+      "factsRead": []
+    }
+  },
+  "achievements": [
+    "click_firstContact",
+    "click_tapper",
+    "click_persistent",
+    "prod_firstLight",
+    "prod_warmingUp",
+    "prod_millionaire",
+    "bldg_stargazer",
+    "exp_oneSmallSip",
+    "exp_footprints",
+    "exp_martianBrewer",
+    "exp_rockCollector",
+    "exp_greatRed"
+  ],
+  "cosmicMemory": 0,
+  "prestigeCount": 0,
+  "totalPlaytime": 4100,
+  "sessionStart": 1781469000000,
+  "settings": {
+    "sound": true,
+    "music": true,
+    "animations": true,
+    "notifications": true
+  },
+  "lastSaved": 1781469000000,
+  "secretFlags": {},
+  "newsHistory": [
+    "firstClick",
+    "stardust10",
+    "firstObservatory",
+    "stardust100",
+    "firstDistillery",
+    "stardust1000",
+    "firstNebulaFarm",
+    "stardust10000",
+    "tenOfAny",
+    "stardust100000",
+    "firstSpacecraft",
+    "moonZone",
+    "stardust1000000"
+  ],
+  "tickerQueue": [],
+  "stats": {
+    "totalBuildingsPurchased": 142,
+    "zonesVisited": 5,
+    "factsRead": 0,
+    "patronVisits": {
+      "cartographer": 3
+    }
+  },
+  "activePatron": {
+    "id": "cartographer",
+    "arrivalTime": 1781468940000,
+    "dialogueTriggered": false
+  },
+  "lastPatronVisit": 1781468940000,
+  "patronBuffs": []
+}

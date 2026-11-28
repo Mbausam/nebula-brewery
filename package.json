@@ -1,0 +1,22 @@
+{
+  "name": "nebula-brewery",
+  "version": "2.0.1",
+  "description": "A space idle clicker. Click a star, build a brewery, explore the universe, accidentally learn astrophysics.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://mbausam.github.io/nebula-brewery/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mbausam/nebula-brewery.git"
+  },
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "test": "node --test",
+    "sim": "node tools/sim.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

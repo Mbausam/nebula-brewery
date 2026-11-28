@@ -452,6 +452,9 @@ const STRIPS = 36;          /* a moving world is repainted this many frames per 
 
 export function createPlanetRenderer(gfx) {
     const gl = gfx.gl, bakers = {}, maps = {};
+    const KEEP = 2;             /* painted maps kept: this world's and the one before it (they run to 24 MB each) */
+    let uses = 0;
+    const free = (m) => { gl.deleteTexture(m.A); gl.deleteTexture(m.B); gl.deleteFramebuffer(m.fbo); };
     const P = {
         sky: gfx.program(SKY_FRAG, null, 'place.sky'),
         blit: gfx.program(BLIT, null, 'world.blit'),
@@ -536,9 +539,13 @@ ${WORLDS[name].surface}
                 /* a map about twice as wide as the world appears, so it is neither blurred nor aliased */
                 const want = clamp(R * view.h * 4, 512, 2048), mw = want > 1400 ? 2048 : want > 700 ? 1024 : 512;
                 if (!map || map.w !== mw) {
-                    if (map) { gl.deleteTexture(map.A); gl.deleteTexture(map.B); gl.deleteFramebuffer(map.fbo); }
+                    if (map) free(map);
                     map = maps[place.world] = makeMap(mw, mw / 2);
+                    /* a phone cannot hold a map for every place visited: let go of the ones not drawn lately */
+                    const rest = Object.keys(maps).filter((k) => k !== place.world).sort((a, b) => maps[b].used - maps[a].used);
+                    for (const k of rest.slice(KEEP - 1)) { free(maps[k]); delete maps[k]; }
                 }
+                map.used = ++uses;
                 const sunLocal = rotY(rotX(rotZ(S, -tilt), -nod), -angle);
                 if (map.fresh) {
                     paint(place.world, map, 0, map.h, view.t, sunLocal);
